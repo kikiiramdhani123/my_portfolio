@@ -83,7 +83,7 @@ python -m streamlit run app.py
 ```
 Aplikasi akan terbuka di `http://localhost:8501`.
 
-Link prototype di Streamlit Community Cloud: https://GANTI-DENGAN-LINK-STREAMLIT-ANDA.streamlit.app
+Link prototype di Streamlit Community Cloud: https://jaya-jaya-institut-dropout-data-science.streamlit.app/
 
 ## Conclusion
 Dropout rate Jaya Jaya Institut mencapai **32,1%** (1.421 dari 4.424 mahasiswa). Berdasarkan analisis data, dashboard, dan model machine learning, faktor-faktor yang paling berkaitan dengan dropout adalah:
