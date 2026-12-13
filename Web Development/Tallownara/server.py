@@ -9,6 +9,7 @@ Then open: http://localhost:5000        (landing page)
 """
 
 import os
+import secrets
 import uuid
 from pathlib import Path
 from functools import wraps
@@ -47,13 +48,18 @@ else:
         "port":     int(os.environ.get("DB_PORT", 5432)),
         "dbname":   os.environ.get("DB_NAME", "tallownara"),
         "user":     os.environ.get("DB_USER", "postgres"),
-        "password": os.environ.get("DB_PASSWORD", "asd"),
+        "password": os.environ.get("DB_PASSWORD", ""),
     }
 
 # Serve React dist if built, otherwise fall back to legacy landing/
 _static_folder = str(DIST_DIR) if DIST_DIR.exists() else str(LANDING_DIR)
 app = Flask(__name__, static_folder=_static_folder, static_url_path="")
-app.secret_key = os.environ.get("SECRET_KEY", "tallownara-secret-2026-change-in-prod")
+_secret_key = os.environ.get("SECRET_KEY")
+if not _secret_key:
+    if DATABASE_URL:
+        raise RuntimeError("SECRET_KEY must be set in production.")
+    _secret_key = secrets.token_hex(32)  # local only: sessions reset on restart
+app.secret_key = _secret_key
 app.config["MAX_CONTENT_LENGTH"] = MAX_MB * 1024 * 1024
 
 CORS(app, resources={r"/api/*": {"origins": "*"}})
@@ -108,14 +114,20 @@ def init_db():
         );
     """)
 
-    # Seed default admin user if none exist
+    # Seed the first admin user if none exist
     cur.execute("SELECT COUNT(*) FROM users;")
     if cur.fetchone()[0] == 0:
+        admin_password = os.environ.get("ADMIN_PASSWORD")
+        if not admin_password:
+            if DATABASE_URL:
+                raise RuntimeError("ADMIN_PASSWORD must be set to create the first admin user.")
+            admin_password = secrets.token_urlsafe(12)
+            print(f"  Generated password for 'admin' (shown once): {admin_password}")
         cur.execute(
             "INSERT INTO users (username, password_hash) VALUES (%s, %s);",
-            ("admin", generate_password_hash("admin"))
+            ("admin", generate_password_hash(admin_password))
         )
-        print("  Default admin user created: admin / admin")
+        print("  Admin user created: admin")
 
     # Products table
     cur.execute("""
@@ -565,8 +577,7 @@ if __name__ == "__main__":
         # Only try to auto-create the DB when running locally
         if not DATABASE_URL and 'database "tallownara" does not exist' in str(e):
             print("Creating database 'tallownara'...")
-            c = psycopg2.connect(host="localhost", port=5432,
-                                 dbname="postgres", user="postgres", password="asd")
+            c = psycopg2.connect(**{**DB_CONFIG, "dbname": "postgres"})
             c.autocommit = True
             c.cursor().execute("CREATE DATABASE tallownara;")
             c.close()
@@ -577,7 +588,8 @@ if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
     debug = not DATABASE_URL  # disable debug in production
     print(f"\nTallownara server running on port {port}")
-    app.run(host="0.0.0.0", port=port, debug=debug)
+    # The debugger can run code, so keep it reachable from this machine only
+    app.run(host="127.0.0.1" if debug else "0.0.0.0", port=port, debug=debug)
 
 
 # Called by gunicorn on startup via preload_app or directly
