@@ -1,44 +1,37 @@
-"""Summary: membangun tabel mart (agregasi) dari tabel clean.
+"""Summary: bangun tabel mart dari tabel clean.
 
-Definisi metrik ada di specs/design.md §3.3. Pola yang dipakai di seluruh modul ini:
-  1. siapkan tabel "fakta" di level paling detail yang dibutuhkan (per item / per order)
-  2. baru agregasi ke level tabel mart
-Agregasi langsung dari hasil join item × review (misalnya) akan menghitung satu order berkali-kali.
+Definisi metrik ada di docs/design.md. Data disiapkan dulu di level paling detail (per item
+atau per order), baru diagregasi. Kalau langsung agregasi dari join item x review, satu order
+bisa terhitung berkali-kali.
 """
 
 import logging
 
 import pandas as pd
 
-from config import NON_REVENUE_STATUSES
-from transform.quality import validate_summaries
+from olist_pipeline.config import NON_REVENUE_STATUSES
+from olist_pipeline.pandas_engine.quality import validate_summaries
 
 logger = logging.getLogger(__name__)
 
 
-# =============================================================================
-# Fakta dasar
-# =============================================================================
-
 def sales_orders(orders: pd.DataFrame) -> pd.DataFrame:
-    """Order yang dihitung sebagai penjualan (Req 10.5)."""
     return orders[~orders["order_status"].isin(NON_REVENUE_STATUSES)]
 
 
 def latest_review_score(reviews: pd.DataFrame) -> pd.Series:
-    """Skor review terakhir per order (answer_at, lalu creation_date; review_id agar deterministik)."""
+    """Skor review terakhir per order (urut answer_at, creation_date, lalu review_id)."""
     ordered = reviews.sort_values(["order_id", "answer_at", "creation_date", "review_id"], na_position="first")
     return ordered.drop_duplicates("order_id", keep="last").set_index("order_id")["review_score"]
 
 
 def _sales_items(clean: dict[str, pd.DataFrame], orders: pd.DataFrame) -> pd.DataFrame:
-    """Level item: satu baris per item dari order penjualan + tanggal beli, kategori, nilai USD."""
     items = clean["order_items"].merge(orders[["order_id", "purchase_date"]], on="order_id", how="inner")
     items = items.merge(clean["products"][["product_id", "category_name_english"]], on="product_id", how="left")
 
     rate = items["purchase_date"].map(clean["exchange_rates"].set_index("rate_date")["brl_to_usd"])
     if rate.isna().any():
-        # sum() di pandas melewati NaN diam-diam → revenue USD akan kurang tanpa error
+        # sum() di pandas melewati NaN tanpa error, jadi revenue USD bisa kurang diam-diam
         raise ValueError(f"{int(rate.isna().sum())} item tidak punya kurs pada tanggal belinya")
     return items.assign(
         total_item_value_usd=items["total_item_value"] * rate,
@@ -47,7 +40,7 @@ def _sales_items(clean: dict[str, pd.DataFrame], orders: pd.DataFrame) -> pd.Dat
 
 
 def _order_facts(clean: dict[str, pd.DataFrame], orders: pd.DataFrame, items: pd.DataFrame) -> pd.DataFrame:
-    """Level order: revenue, skor review terakhir, dan metrik pengiriman (hanya untuk order delivered)."""
+    """Satu baris per order. Metrik pengiriman hanya diisi untuk order yang sudah delivered."""
     delivered = (orders["order_status"] == "delivered") & orders["delivered_customer_at"].notna()
     return orders.assign(
         revenue_brl=orders["order_id"].map(items.groupby("order_id")["total_item_value"].sum()),
@@ -61,14 +54,9 @@ def _delivery_and_review_metrics(grouped) -> pd.DataFrame:
     return pd.DataFrame({
         "avg_review_score": grouped["review_score"].mean().astype(float).round(2),
         "avg_delivery_days": grouped["delivered_days"].mean().astype(float).round(2),
-        # mean() pada boolean = proporsi True; NA (belum terkirim) tidak ikut dihitung
         "late_delivery_rate": grouped["delivered_late"].mean().astype(float).round(4),
     })
 
-
-# =============================================================================
-# Tabel mart
-# =============================================================================
 
 def build_daily_sales(items: pd.DataFrame) -> pd.DataFrame:
     g = items.groupby("purchase_date")
@@ -103,7 +91,7 @@ def build_seller_performance(items: pd.DataFrame, order_facts: pd.DataFrame,
         "total_items": g.size(),
         "total_revenue_brl": g["total_item_value"].sum().round(2),
     })
-    # Review & pengiriman di level (seller, order): order dengan 3 item dari seller yang sama dihitung 1x
+    # review dan pengiriman dihitung per (seller, order), supaya order 3 item tetap dihitung sekali
     seller_orders = items[["seller_id", "order_id"]].drop_duplicates().merge(order_facts, on="order_id")
     quality = _delivery_and_review_metrics(seller_orders.groupby("seller_id"))
     df = volume.join(quality).reset_index()
@@ -126,7 +114,6 @@ def build_state_delivery_summary(order_facts: pd.DataFrame, customers: pd.DataFr
 
 
 def build_summaries(clean: dict[str, pd.DataFrame]) -> dict[str, pd.DataFrame]:
-    """Clean → mart, lalu rekonsiliasi & quality check (Req 10.6, 10.7)."""
     orders = sales_orders(clean["orders"])
     items = _sales_items(clean, orders)
     facts = _order_facts(clean, orders, items)
@@ -144,10 +131,9 @@ def build_summaries(clean: dict[str, pd.DataFrame]) -> dict[str, pd.DataFrame]:
 
 
 if __name__ == "__main__":
-    # Extract + transform + summary tanpa database: python -m transform.summary
-    from config import setup_logging
-    from extract.extract import extract_all
-    from transform.transform import transform_all
+    from olist_pipeline.config import setup_logging
+    from olist_pipeline.pandas_engine.extract import extract_all
+    from olist_pipeline.pandas_engine.transform import transform_all
 
     setup_logging()
     for name, frame in build_summaries(transform_all(extract_all())).items():

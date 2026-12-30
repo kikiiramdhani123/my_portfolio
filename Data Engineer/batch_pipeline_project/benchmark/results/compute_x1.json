@@ -1,0 +1,150 @@
+{
+  "environment": {
+    "date": "2026-10-27T11:26:25",
+    "os": "Windows-11-10.0.26200-SP0",
+    "cpu": "Intel64 Family 6 Model 181 Stepping 0, GenuineIntel",
+    "logical_cores": 14,
+    "ram_gb": 15.5,
+    "python": "3.14.7",
+    "pandas": "3.0.6",
+    "pyspark": "4.2.0",
+    "java": "openjdk version \"25.0.4.1\" 2026-08-18 LTS"
+  },
+  "mode": "compute",
+  "data_dir": "C:\\Users\\90185997\\Documents\\Portofolio\\batch_pipeline_project\\data",
+  "summary": {
+    "pandas": {
+      "engine": "pandas",
+      "runs": 2,
+      "rows": {
+        "raw": 1551481,
+        "clean": 570460,
+        "mart": 4976
+      },
+      "stages": {
+        "Extract CSV": 3.865,
+        "Transform + quality check clean": 10.23,
+        "Summary + rekonsiliasi mart": 2.295
+      },
+      "total_s": 16.54,
+      "peak_python_mb": 495.0,
+      "peak_jvm_mb": 0.0,
+      "peak_total_mb": 495.0,
+      "cpu_python_s": 18.5,
+      "cpu_jvm_s": 0.0
+    },
+    "spark": {
+      "engine": "spark",
+      "runs": 2,
+      "rows": {
+        "raw": 1551481,
+        "clean": 570460,
+        "mart": 4976
+      },
+      "stages": {
+        "Start Spark session (JVM)": 15.18,
+        "Extract CSV": 17.29,
+        "Transform + quality check clean": 77.595,
+        "Summary + rekonsiliasi mart": 19.83
+      },
+      "total_s": 131.945,
+      "peak_python_mb": 135.0,
+      "peak_jvm_mb": 3192.0,
+      "peak_total_mb": 3323.5,
+      "cpu_python_s": 27.2,
+      "cpu_jvm_s": 452.15
+    }
+  },
+  "runs": {
+    "pandas": [
+      {
+        "engine": "pandas",
+        "mode": "compute",
+        "data_dir": "C:\\Users\\90185997\\Documents\\Portofolio\\batch_pipeline_project\\data",
+        "stages": {
+          "Extract CSV": 3.66,
+          "Transform + quality check clean": 9.65,
+          "Summary + rekonsiliasi mart": 2.2
+        },
+        "total_s": 15.66,
+        "rows": {
+          "raw": 1551481,
+          "clean": 570460,
+          "mart": 4976
+        },
+        "peak_python_mb": 495,
+        "peak_jvm_mb": 0,
+        "peak_total_mb": 495,
+        "cpu_python_s": 17.9,
+        "cpu_jvm_s": 0.0
+      },
+      {
+        "engine": "pandas",
+        "mode": "compute",
+        "data_dir": "C:\\Users\\90185997\\Documents\\Portofolio\\batch_pipeline_project\\data",
+        "stages": {
+          "Extract CSV": 4.07,
+          "Transform + quality check clean": 10.81,
+          "Summary + rekonsiliasi mart": 2.39
+        },
+        "total_s": 17.42,
+        "rows": {
+          "raw": 1551481,
+          "clean": 570460,
+          "mart": 4976
+        },
+        "peak_python_mb": 495,
+        "peak_jvm_mb": 0,
+        "peak_total_mb": 495,
+        "cpu_python_s": 19.1,
+        "cpu_jvm_s": 0.0
+      }
+    ],
+    "spark": [
+      {
+        "engine": "spark",
+        "mode": "compute",
+        "data_dir": "C:\\Users\\90185997\\Documents\\Portofolio\\batch_pipeline_project\\data",
+        "stages": {
+          "Start Spark session (JVM)": 17.22,
+          "Extract CSV": 23.08,
+          "Transform + quality check clean": 97.84,
+          "Summary + rekonsiliasi mart": 25.15
+        },
+        "total_s": 165.7,
+        "rows": {
+          "raw": 1551481,
+          "clean": 570460,
+          "mart": 4976
+        },
+        "peak_python_mb": 135,
+        "peak_jvm_mb": 3301,
+        "peak_total_mb": 3430,
+        "cpu_python_s": 34.3,
+        "cpu_jvm_s": 506.9
+      },
+      {
+        "engine": "spark",
+        "mode": "compute",
+        "data_dir": "C:\\Users\\90185997\\Documents\\Portofolio\\batch_pipeline_project\\data",
+        "stages": {
+          "Start Spark session (JVM)": 13.14,
+          "Extract CSV": 11.5,
+          "Transform + quality check clean": 57.35,
+          "Summary + rekonsiliasi mart": 14.51
+        },
+        "total_s": 98.19,
+        "rows": {
+          "raw": 1551481,
+          "clean": 570460,
+          "mart": 4976
+        },
+        "peak_python_mb": 135,
+        "peak_jvm_mb": 3083,
+        "peak_total_mb": 3217,
+        "cpu_python_s": 20.1,
+        "cpu_jvm_s": 397.4
+      }
+    ]
+  }
+}

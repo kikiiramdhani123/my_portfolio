@@ -1,17 +1,16 @@
-"""Regression test dengan dataset Olist lengkap (tanpa database & tanpa internet).
+"""Regression test pakai dataset Olist lengkap, tanpa database dan internet.
 
-Angka yang diharapkan berasal dari run yang sudah diverifikasi (Task 6–8). Jika aturan transform
-diubah dan angka ini berubah, test gagal → perubahan harus disengaja dan spec ikut diperbarui.
-Dilewati otomatis jika folder data/ tidak ada (dataset tidak ikut di-commit).
+Angkanya dari run yang sudah dicek manual. Kalau aturan transform berubah dan angka ini ikut
+berubah, update angkanya dengan sengaja. Di-skip kalau folder data/ kosong.
 """
 
 import pandas as pd
 import pytest
 
-from config import DATA_DIR
-from extract.extract import extract_csv_files
-from transform.summary import build_summaries
-from transform.transform import transform_all
+from olist_pipeline.config import DATA_DIR
+from olist_pipeline.pandas_engine.extract import extract_csv_files
+from olist_pipeline.pandas_engine.summary import build_summaries
+from olist_pipeline.pandas_engine.transform import transform_all
 
 pytestmark = [
     pytest.mark.slow,
@@ -22,12 +21,12 @@ pytestmark = [
 @pytest.fixture(scope="module")
 def full_run():
     raw = extract_csv_files()
-    # Kurs sintetis agar test tidak bergantung pada internet; nilainya tidak memengaruhi jumlah baris
+    # kurs sintetis supaya tidak butuh internet, nilainya tidak memengaruhi jumlah baris
     days = pd.date_range("2016-08-26", "2018-10-17", freq="B").strftime("%Y-%m-%d")
     raw["exchange_rates"] = pd.DataFrame({"rate_date": days, "base_currency": "BRL", "quote_currency": "USD",
                                           "rate": "0.3"}, dtype="str")
-    clean = transform_all(raw)        # termasuk 121 quality check
-    mart = build_summaries(clean)     # termasuk 50 quality check
+    clean = transform_all(raw)
+    mart = build_summaries(clean)
     return clean, mart
 
 
@@ -51,8 +50,7 @@ def test_mart_row_counts(full_run):
 def test_anomalies_from_profiling_are_handled(full_run):
     clean, _ = full_run
     orders = clean["orders"]
-    # 1.783 NULL asli, dikurangi 7 order created/invoiced tanpa item yang dibuang (carrier-nya memang NULL),
-    # ditambah 1.382 carrier tidak logis yang di-NULL-kan
+    # 1.783 NULL asli - 7 order tanpa item yang dibuang + 1.382 tanggal carrier tidak logis
     assert orders["delivered_carrier_at"].isna().sum() == (1_783 - 7) + 1_382
     assert clean["sellers"]["city"].str.fullmatch(r"[a-z0-9' \-.]+").all()
-    assert clean["products"]["weight_g"].isna().sum() == 2 + 4             # kosong asli + berat 0
+    assert clean["products"]["weight_g"].isna().sum() == 2 + 4   # kosong + berat 0

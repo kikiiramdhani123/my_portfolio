@@ -1,0 +1,225 @@
+{
+  "environment": {
+    "date": "2026-10-27T11:19:28",
+    "os": "Windows-11-10.0.26200-SP0",
+    "cpu": "Intel64 Family 6 Model 181 Stepping 0, GenuineIntel",
+    "logical_cores": 14,
+    "ram_gb": 15.5,
+    "python": "3.14.7",
+    "pandas": "3.0.6",
+    "pyspark": "4.2.0",
+    "java": "openjdk version \"25.0.4.1\" 2026-08-18 LTS"
+  },
+  "mode": "e2e",
+  "data_dir": "C:\\Users\\90185997\\Documents\\Portofolio\\batch_pipeline_project\\data",
+  "summary": {
+    "pandas": {
+      "engine": "pandas",
+      "runs": 3,
+      "rows": {
+        "raw": 1551471,
+        "clean": 570460,
+        "mart": 4976
+      },
+      "stages": {
+        "Cek koneksi database": 0.24,
+        "Extract (CSV + API)": 4.08,
+        "Load raw": 6.99,
+        "Transform + quality check clean": 12.31,
+        "Load clean": 40.24,
+        "Summary + rekonsiliasi mart": 2.05,
+        "Load mart": 0.38
+      },
+      "total_s": 65.85,
+      "peak_python_mb": 541,
+      "peak_jvm_mb": 0,
+      "peak_total_mb": 541,
+      "cpu_python_s": 61.1,
+      "cpu_jvm_s": 0.0
+    },
+    "spark": {
+      "engine": "spark",
+      "runs": 3,
+      "rows": {
+        "raw": 1551471,
+        "clean": 570460,
+        "mart": 4976
+      },
+      "stages": {
+        "Cek koneksi database": 0.27,
+        "Start Spark session (JVM)": 14.77,
+        "Extract (CSV + API)": 19.57,
+        "Load raw": 33.28,
+        "Transform + quality check clean": 71.62,
+        "Load clean": 28.99,
+        "Summary + rekonsiliasi mart": 22.23,
+        "Load mart": 3.56
+      },
+      "total_s": 196.1,
+      "peak_python_mb": 143,
+      "peak_jvm_mb": 3562,
+      "peak_total_mb": 3687,
+      "cpu_python_s": 33.5,
+      "cpu_jvm_s": 440.3
+    }
+  },
+  "runs": {
+    "pandas": [
+      {
+        "engine": "pandas",
+        "mode": "e2e",
+        "data_dir": "C:\\Users\\90185997\\Documents\\Portofolio\\batch_pipeline_project\\data",
+        "stages": {
+          "Cek koneksi database": 0.21,
+          "Extract (CSV + API)": 5.17,
+          "Load raw": 7.62,
+          "Transform + quality check clean": 12.57,
+          "Load clean": 41.95,
+          "Summary + rekonsiliasi mart": 1.9,
+          "Load mart": 0.34
+        },
+        "total_s": 69.97,
+        "rows": {
+          "raw": 1551471,
+          "clean": 570460,
+          "mart": 4976
+        },
+        "peak_python_mb": 542,
+        "peak_jvm_mb": 0,
+        "peak_total_mb": 542,
+        "cpu_python_s": 63.5,
+        "cpu_jvm_s": 0.0
+      },
+      {
+        "engine": "pandas",
+        "mode": "e2e",
+        "data_dir": "C:\\Users\\90185997\\Documents\\Portofolio\\batch_pipeline_project\\data",
+        "stages": {
+          "Cek koneksi database": 0.24,
+          "Extract (CSV + API)": 3.43,
+          "Load raw": 6.99,
+          "Transform + quality check clean": 12.31,
+          "Load clean": 40.24,
+          "Summary + rekonsiliasi mart": 2.05,
+          "Load mart": 0.38
+        },
+        "total_s": 65.85,
+        "rows": {
+          "raw": 1551471,
+          "clean": 570460,
+          "mart": 4976
+        },
+        "peak_python_mb": 541,
+        "peak_jvm_mb": 0,
+        "peak_total_mb": 541,
+        "cpu_python_s": 61.1,
+        "cpu_jvm_s": 0.0
+      },
+      {
+        "engine": "pandas",
+        "mode": "e2e",
+        "data_dir": "C:\\Users\\90185997\\Documents\\Portofolio\\batch_pipeline_project\\data",
+        "stages": {
+          "Cek koneksi database": 0.25,
+          "Extract (CSV + API)": 4.08,
+          "Load raw": 6.4,
+          "Transform + quality check clean": 11.29,
+          "Load clean": 39.81,
+          "Summary + rekonsiliasi mart": 2.07,
+          "Load mart": 0.44
+        },
+        "total_s": 64.53,
+        "rows": {
+          "raw": 1551471,
+          "clean": 570460,
+          "mart": 4976
+        },
+        "peak_python_mb": 541,
+        "peak_jvm_mb": 0,
+        "peak_total_mb": 541,
+        "cpu_python_s": 60.2,
+        "cpu_jvm_s": 0.0
+      }
+    ],
+    "spark": [
+      {
+        "engine": "spark",
+        "mode": "e2e",
+        "data_dir": "C:\\Users\\90185997\\Documents\\Portofolio\\batch_pipeline_project\\data",
+        "stages": {
+          "Cek koneksi database": 0.27,
+          "Start Spark session (JVM)": 14.84,
+          "Extract (CSV + API)": 19.57,
+          "Load raw": 33.28,
+          "Transform + quality check clean": 71.62,
+          "Load clean": 28.99,
+          "Summary + rekonsiliasi mart": 22.23,
+          "Load mart": 3.75
+        },
+        "total_s": 196.1,
+        "rows": {
+          "raw": 1551471,
+          "clean": 570460,
+          "mart": 4976
+        },
+        "peak_python_mb": 143,
+        "peak_jvm_mb": 3562,
+        "peak_total_mb": 3687,
+        "cpu_python_s": 33.5,
+        "cpu_jvm_s": 440.3
+      },
+      {
+        "engine": "spark",
+        "mode": "e2e",
+        "data_dir": "C:\\Users\\90185997\\Documents\\Portofolio\\batch_pipeline_project\\data",
+        "stages": {
+          "Cek koneksi database": 0.25,
+          "Start Spark session (JVM)": 14.77,
+          "Extract (CSV + API)": 19.92,
+          "Load raw": 29.91,
+          "Transform + quality check clean": 64.03,
+          "Load clean": 26.22,
+          "Summary + rekonsiliasi mart": 17.55,
+          "Load mart": 3.39
+        },
+        "total_s": 177.61,
+        "rows": {
+          "raw": 1551471,
+          "clean": 570460,
+          "mart": 4976
+        },
+        "peak_python_mb": 143,
+        "peak_jvm_mb": 3683,
+        "peak_total_mb": 3826,
+        "cpu_python_s": 29.4,
+        "cpu_jvm_s": 396.7
+      },
+      {
+        "engine": "spark",
+        "mode": "e2e",
+        "data_dir": "C:\\Users\\90185997\\Documents\\Portofolio\\batch_pipeline_project\\data",
+        "stages": {
+          "Cek koneksi database": 0.27,
+          "Start Spark session (JVM)": 14.22,
+          "Extract (CSV + API)": 19.31,
+          "Load raw": 35.59,
+          "Transform + quality check clean": 83.52,
+          "Load clean": 31.21,
+          "Summary + rekonsiliasi mart": 22.82,
+          "Load mart": 3.56
+        },
+        "total_s": 212.22,
+        "rows": {
+          "raw": 1551471,
+          "clean": 570460,
+          "mart": 4976
+        },
+        "peak_python_mb": 143,
+        "peak_jvm_mb": 3448,
+        "peak_total_mb": 3591,
+        "cpu_python_s": 34.3,
+        "cpu_jvm_s": 505.5
+      }
+    ]
+  }
+}

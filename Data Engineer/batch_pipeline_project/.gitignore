@@ -14,3 +14,12 @@ venv/
 # Editor
 .vscode/
 .idea/
+
+# Engine PySpark: driver JDBC diunduh otomatis (olist_pipeline/spark_engine/session.py)
+jars/
+spark-warehouse/
+metastore_db/
+derby.log
+
+# Benchmark: dataset yang diperbesar (dibuat ulang dengan benchmark.scale_data)
+benchmark/data_x*/

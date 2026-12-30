@@ -1,11 +1,10 @@
-"""Data quality check untuk layer clean (Req 8.13) dan mart (Req 10.6, 10.7).
+"""Data quality check untuk layer clean dan mart, dijalankan setelah transform dan sebelum load.
 
-Dijalankan SETELAH transform dan SEBELUM load. Modul ini sengaja tidak memakai fungsi apa pun
-dari transform.py: pemeriksa harus independen dari yang diperiksa, agar bug di transform
-tidak ikut "meluluskan" dirinya sendiri.
+Modul ini sengaja tidak memakai fungsi dari transform.py. Kalau pemeriksa memakai kode yang sama
+dengan yang diperiksa, bug di transform bisa ikut lolos.
 
-Isinya mencerminkan constraint DDL (sql/02_clean_tables.sql), ditambah aturan lintas tabel
-yang tidak bisa ditulis sebagai CHECK di SQL (contoh: review tidak boleh lebih awal dari order).
+Isinya mengikuti constraint di sql/02_clean_tables.sql, ditambah aturan lintas tabel yang tidak
+bisa ditulis sebagai CHECK (misalnya review tidak boleh lebih awal dari order).
 """
 
 import logging
@@ -13,7 +12,7 @@ from collections import Counter
 
 import pandas as pd
 
-from config import (
+from olist_pipeline.config import (
     BRAZIL_BOUNDS,
     BRAZIL_STATES,
     CLEAN_PRIMARY_KEYS,
@@ -26,7 +25,7 @@ from config import (
 
 logger = logging.getLogger(__name__)
 
-# Kolom NOT NULL selain primary key (sesuai DDL)
+# kolom NOT NULL selain primary key
 REQUIRED_COLUMNS = {
     "category_translation": ["category_name_english"],
     "geolocation": ["lat", "lng"],
@@ -51,7 +50,7 @@ FOREIGN_KEYS = [
     ("order_reviews", "order_id", "orders", "order_id"),
 ]
 
-# ID Olist selalu 32 karakter heksadesimal
+# ID Olist selalu 32 karakter hex
 ID_COLUMNS = {
     "customers": ["customer_id", "customer_unique_id"],
     "sellers": ["seller_id"],
@@ -64,11 +63,11 @@ ID_COLUMNS = {
 
 
 class DataQualityError(Exception):
-    """Ada data clean yang melanggar aturan. Pipeline berhenti sebelum load."""
+    """Ada data yang melanggar aturan. Pipeline berhenti sebelum load."""
 
 
 def _violations(mask: pd.Series) -> int:
-    """True = melanggar. NA dianggap lolos, sama seperti CHECK di SQL yang meloloskan NULL."""
+    """True = melanggar. NA dianggap lolos, sama seperti CHECK di SQL."""
     return int(mask.fillna(False).astype(bool).sum())
 
 
@@ -84,12 +83,10 @@ def validate_clean(clean: dict[str, pd.DataFrame]) -> None:
 
     c = clean
     orders, items, reviews = c["orders"], c["order_items"], c["order_reviews"]
-    # Lookup dibuat dari baris unik: pemeriksa tidak boleh crash justru saat PK duplikat,
-    # karena duplikat itu sendiri sudah dilaporkan oleh check PK di bawah.
+    # drop_duplicates supaya pemeriksa tidak crash kalau PK dobel. Dobelnya sendiri dilaporkan check PK.
     order_lookup = orders.drop_duplicates("order_id").set_index("order_id")
     purchase_at, purchase_date = order_lookup["purchase_at"], order_lookup["purchase_date"]
 
-    # ---------- struktur: PK, NOT NULL, format ID, FK -------------------------
     for table, key in CLEAN_PRIMARY_KEYS.items():
         check(table, f"PK {key} unik", c[table].duplicated(subset=key))
         check(table, f"PK {key} tidak NULL", c[table][key].isna().any(axis=1))
@@ -100,9 +97,8 @@ def validate_clean(clean: dict[str, pd.DataFrame]) -> None:
         for column in columns:
             check(table, f"{column} = 32 karakter hex", ~c[table][column].str.fullmatch(r"[0-9a-f]{32}", na=False))
     for child, column, parent, parent_column in FOREIGN_KEYS:
-        check(child, f"FK {column} → {parent}.{parent_column}", ~c[child][column].isin(c[parent][parent_column]))
+        check(child, f"FK {column} -> {parent}.{parent_column}", ~c[child][column].isin(c[parent][parent_column]))
 
-    # ---------- lokasi: zip, state, city, koordinat ---------------------------
     for table in ["geolocation", "customers", "sellers"]:
         df = c[table]
         check(table, "zip_code_prefix 5 digit", ~df["zip_code_prefix"].str.fullmatch(r"\d{5}", na=False))
@@ -115,7 +111,6 @@ def validate_clean(clean: dict[str, pd.DataFrame]) -> None:
     check("geolocation", "koordinat di dalam Brasil",
           ~(geo["lat"].between(b["lat_min"], b["lat_max"]) & geo["lng"].between(b["lng_min"], b["lng_max"])))
 
-    # ---------- products ------------------------------------------------------
     p = c["products"]
     translation = c["category_translation"].drop_duplicates("category_name").set_index("category_name")
     english = p["category_name"].map(translation["category_name_english"])
@@ -124,16 +119,14 @@ def validate_clean(clean: dict[str, pd.DataFrame]) -> None:
         check("products", f"{column} > 0", p[column] <= 0)
     for column in ["name_length", "description_length", "photos_qty"]:
         check("products", f"{column} >= 0", p[column] < 0)
-    check("products", "volume_cm3 = length × height × width",
+    check("products", "volume_cm3 = length x height x width",
           p["volume_cm3"] != p["length_cm"] * p["height_cm"] * p["width_cm"])
 
-    # ---------- exchange rates ------------------------------------------------
     fx = c["exchange_rates"].sort_values("rate_date")
     check("exchange_rates", "brl_to_usd > 0", fx["brl_to_usd"] <= 0)
     check("exchange_rates", "tanggal kalender tanpa lubang", fx["rate_date"].diff().dt.days.fillna(1) != 1)
     check("exchange_rates", "setiap purchase_date order punya kurs", ~orders["purchase_date"].isin(fx["rate_date"]))
 
-    # ---------- orders --------------------------------------------------------
     o = orders
     check("orders", "order_status dikenal", ~o["order_status"].isin(ORDER_STATUSES))
     check("orders", "approved_at >= purchase_at", o["approved_at"] < o["purchase_at"])
@@ -146,11 +139,10 @@ def validate_clean(clean: dict[str, pd.DataFrame]) -> None:
     check("orders", "purchase_date = tanggal dari purchase_at", o["purchase_date"] != o["purchase_at"].dt.normalize())
     check("orders", "delivery_days >= 0", o["delivery_days"] < 0)
     check("orders", "is_late = (delivery_delay_days > 0)", o["is_late"] != (o["delivery_delay_days"] > 0))
-    check("orders", "is_late NULL ⇔ belum diterima", o["is_late"].isna() != o["delivered_customer_at"].isna())
+    check("orders", "is_late NULL kalau belum diterima", o["is_late"].isna() != o["delivered_customer_at"].isna())
     check("orders", "order penjualan punya minimal 1 item",
           ~o["order_status"].isin(NON_REVENUE_STATUSES) & ~o["order_id"].isin(items["order_id"]))
 
-    # ---------- order items ---------------------------------------------------
     check("order_items", "order_item_id >= 1", items["order_item_id"] < 1)
     check("order_items", "price > 0", items["price"] <= 0)
     check("order_items", "freight_value >= 0", items["freight_value"] < 0)
@@ -161,16 +153,14 @@ def validate_clean(clean: dict[str, pd.DataFrame]) -> None:
           (items["shipping_limit_at"] < item_purchase)
           | (items["shipping_limit_at"] > item_purchase + pd.Timedelta(days=MAX_SHIPPING_LIMIT_DAYS)))
 
-    # ---------- order payments ------------------------------------------------
     pay = c["order_payments"]
     check("order_payments", "payment_sequential >= 1", pay["payment_sequential"] < 1)
     check("order_payments", "payment_installments >= 1", pay["payment_installments"] < 1)
     check("order_payments", "payment_value > 0", pay["payment_value"] <= 0)
     check("order_payments", "payment_type dikenal", ~pay["payment_type"].isin(PAYMENT_TYPES))
 
-    # ---------- order reviews -------------------------------------------------
     r = reviews
-    check("order_reviews", "review_score 1–5", ~r["review_score"].between(1, 5))
+    check("order_reviews", "review_score 1-5", ~r["review_score"].between(1, 5))
     check("order_reviews", "creation_date >= purchase_date order", r["creation_date"] < r["order_id"].map(purchase_date))
     check("order_reviews", "answer_at >= creation_date", r["answer_at"] < r["creation_date"])
     check("order_reviews", "response_hours >= 0", r["response_hours"] < 0)
@@ -183,9 +173,9 @@ def validate_clean(clean: dict[str, pd.DataFrame]) -> None:
 
 
 def validate_summaries(mart: dict[str, pd.DataFrame], clean: dict[str, pd.DataFrame]) -> None:
-    """Quality check & rekonsiliasi tabel mart (Req 10.6, 10.7).
+    """Cek tabel mart dan cocokkan angkanya dengan tabel clean.
 
-    Angka pembanding dihitung ulang langsung dari tabel clean di sini, tidak memakai summary.py.
+    Angka pembanding dihitung ulang dari clean di sini, tidak memakai summary.py.
     """
     checks: list[tuple[str, str, int]] = []
 
@@ -193,7 +183,6 @@ def validate_summaries(mart: dict[str, pd.DataFrame], clean: dict[str, pd.DataFr
         checks.append((table, rule, _violations(mask)))
 
     def reconcile(table: str, rule: str, actual: float, expected: float, tolerance: float) -> None:
-        # Hasil dari jumlah nilai yang sudah dibulatkan per baris bisa beda sedikit dari total sebenarnya
         checks.append((table, f"{rule} ({actual:,.2f} vs {expected:,.2f})", int(abs(actual - expected) > tolerance)))
 
     m = mart
@@ -201,7 +190,6 @@ def validate_summaries(mart: dict[str, pd.DataFrame], clean: dict[str, pd.DataFr
         check(table, f"PK {key} unik", m[table].duplicated(subset=key))
         check(table, f"PK {key} tidak NULL", m[table][key].isna().any(axis=1))
 
-    # ---------- domain nilai --------------------------------------------------
     for table, df in m.items():
         for column in df.columns:
             if column.startswith("total_") or column.endswith("_brl") or column.endswith("_usd"):
@@ -209,9 +197,9 @@ def validate_summaries(mart: dict[str, pd.DataFrame], clean: dict[str, pd.DataFr
             if column == "total_orders":
                 check(table, "total_orders >= 1", df[column] < 1)
             if column == "late_delivery_rate":
-                check(table, "late_delivery_rate 0–1", ~df[column].between(0, 1) & df[column].notna())
+                check(table, "late_delivery_rate 0-1", ~df[column].between(0, 1) & df[column].notna())
             if column == "avg_review_score":
-                check(table, "avg_review_score 1–5", ~df[column].between(1, 5) & df[column].notna())
+                check(table, "avg_review_score 1-5", ~df[column].between(1, 5) & df[column].notna())
             if column == "avg_delivery_days":
                 check(table, "avg_delivery_days >= 0", df[column] < 0)
     d = m["daily_sales"]
@@ -222,14 +210,13 @@ def validate_summaries(mart: dict[str, pd.DataFrame], clean: dict[str, pd.DataFr
     check("daily_sales", "total_items >= total_orders", d["total_items"] < d["total_orders"])
     check("seller_performance", "seller_state tidak NULL", m["seller_performance"]["seller_state"].isna())
 
-    # ---------- rekonsiliasi dengan layer clean -------------------------------
     orders = clean["orders"]
     sales = orders[~orders["order_status"].isin(NON_REVENUE_STATUSES)]
     sale_items = clean["order_items"].merge(sales[["order_id", "purchase_date", "customer_id"]], on="order_id")
     expected_orders = float(len(sales))
 
-    # Revenue PER BARIS, bukan hanya total: rekonsiliasi total memakai toleransi pembulatan
-    # 0,005 × jumlah baris (≈ 6 BRL untuk 1.282 baris), sehingga selisih kecil di satu baris lolos.
+    # Revenue dicek per baris, bukan cuma totalnya. Toleransi pembulatan di level total bisa
+    # sampai ~6 BRL, jadi selisih kecil di satu baris tidak akan ketahuan kalau hanya cek total.
     category = sale_items["product_id"].map(clean["products"].set_index("product_id")["category_name_english"])
     state = sale_items["customer_id"].map(clean["customers"].set_index("customer_id")["state"])
     revenue = sale_items["total_item_value"]
@@ -243,10 +230,9 @@ def validate_summaries(mart: dict[str, pd.DataFrame], clean: dict[str, pd.DataFr
     }
     for table, expected in expected_revenue.items():
         key = MART_PRIMARY_KEYS[table]
-        # merge (bukan concat/reindex) agar tidak crash jika mart punya key dobel; dobel dilaporkan check PK
         both = m[table][key + ["total_revenue_brl"]].merge(
             expected.rename("clean").reset_index(), on=key, how="outer")
-        check(table, "revenue per baris = clean (selisih ≤ 0,006)",
+        check(table, "revenue per baris = clean (selisih <= 0,006)",
               both["total_revenue_brl"].isna() | both["clean"].isna()
               | ((both["total_revenue_brl"] - both["clean"]).abs() > 0.006))
     for table in ["daily_sales", "state_delivery_summary"]:

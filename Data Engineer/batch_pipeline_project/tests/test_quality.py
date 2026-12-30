@@ -1,13 +1,9 @@
-"""Requirement 8.13 & 10.6–10.7: mutation test.
-
-Data yang sudah bersih HARUS lolos; setiap anomali yang sengaja disuntik HARUS tertangkap.
-Validator yang tidak pernah gagal sama berbahayanya dengan tidak punya validator.
-"""
+"""Mutation test untuk quality check: data bersih harus lolos, anomali yang sengaja disisipkan harus ketahuan."""
 
 import pandas as pd
 import pytest
 
-from transform.quality import DataQualityError, validate_clean, validate_summaries
+from olist_pipeline.pandas_engine.quality import DataQualityError, validate_clean, validate_summaries
 
 
 def mutated(frames: dict, table: str, func) -> dict:

@@ -1,0 +1,107 @@
+{
+  "environment": {
+    "date": "2026-10-27T11:30:16",
+    "os": "Windows-11-10.0.26200-SP0",
+    "cpu": "Intel64 Family 6 Model 181 Stepping 0, GenuineIntel",
+    "logical_cores": 14,
+    "ram_gb": 15.5,
+    "python": "3.14.7",
+    "pandas": "3.0.6",
+    "pyspark": "4.2.0",
+    "java": "openjdk version \"25.0.4.1\" 2026-08-18 LTS"
+  },
+  "mode": "compute",
+  "data_dir": "benchmark\\data_x3",
+  "summary": {
+    "pandas": {
+      "engine": "pandas",
+      "runs": 1,
+      "rows": {
+        "raw": 4653183,
+        "clean": 1671646,
+        "mart": 11082
+      },
+      "stages": {
+        "Extract CSV": 4.66,
+        "Transform + quality check clean": 23.77,
+        "Summary + rekonsiliasi mart": 7.94
+      },
+      "total_s": 36.8,
+      "peak_python_mb": 1212,
+      "peak_jvm_mb": 0,
+      "peak_total_mb": 1212,
+      "cpu_python_s": 37.2,
+      "cpu_jvm_s": 0.0
+    },
+    "spark": {
+      "engine": "spark",
+      "runs": 1,
+      "rows": {
+        "raw": 4653183,
+        "clean": 1671646,
+        "mart": 11082
+      },
+      "stages": {
+        "Start Spark session (JVM)": 15.37,
+        "Extract CSV": 33.05,
+        "Transform + quality check clean": 100.94,
+        "Summary + rekonsiliasi mart": 32.5
+      },
+      "total_s": 184.76,
+      "peak_python_mb": 135,
+      "peak_jvm_mb": 4022,
+      "peak_total_mb": 4156,
+      "cpu_python_s": 31.1,
+      "cpu_jvm_s": 607.9
+    }
+  },
+  "runs": {
+    "pandas": [
+      {
+        "engine": "pandas",
+        "mode": "compute",
+        "data_dir": "benchmark\\data_x3",
+        "stages": {
+          "Extract CSV": 4.66,
+          "Transform + quality check clean": 23.77,
+          "Summary + rekonsiliasi mart": 7.94
+        },
+        "total_s": 36.8,
+        "rows": {
+          "raw": 4653183,
+          "clean": 1671646,
+          "mart": 11082
+        },
+        "peak_python_mb": 1212,
+        "peak_jvm_mb": 0,
+        "peak_total_mb": 1212,
+        "cpu_python_s": 37.2,
+        "cpu_jvm_s": 0.0
+      }
+    ],
+    "spark": [
+      {
+        "engine": "spark",
+        "mode": "compute",
+        "data_dir": "benchmark\\data_x3",
+        "stages": {
+          "Start Spark session (JVM)": 15.37,
+          "Extract CSV": 33.05,
+          "Transform + quality check clean": 100.94,
+          "Summary + rekonsiliasi mart": 32.5
+        },
+        "total_s": 184.76,
+        "rows": {
+          "raw": 4653183,
+          "clean": 1671646,
+          "mart": 11082
+        },
+        "peak_python_mb": 135,
+        "peak_jvm_mb": 4022,
+        "peak_total_mb": 4156,
+        "cpu_python_s": 31.1,
+        "cpu_jvm_s": 607.9
+      }
+    ]
+  }
+}

@@ -1,4 +1,4 @@
-"""Requirement 1 & 2: extract CSV dan API (tanpa internet: requests di-mock)."""
+"""Test extract CSV dan API. requests di-mock, jadi tidak butuh internet."""
 
 from datetime import date
 
@@ -6,7 +6,7 @@ import pandas as pd
 import pytest
 import requests
 
-import extract.extract as extract
+import olist_pipeline.pandas_engine.extract as extract
 
 SOURCE = {"places": {"file": "places.csv", "columns": ["zip", "city", "note"]}}
 
@@ -20,30 +20,28 @@ def write_csv(path, text, bom=False):
     path.write_text(("﻿" if bom else "") + text, encoding="utf-8")
 
 
-# ---------- CSV ---------------------------------------------------------------
 
 def test_csv_read_as_text_without_changing_values(tmp_path, one_source):
     write_csv(tmp_path / "places.csv", "zip,city,note\n01037,sao paulo,NA\n13023,campinas,\n", bom=True)
     df = extract.extract_csv_files(tmp_path)["places"]
 
-    assert list(df.columns) == ["zip", "city", "note"]   # Req 1.3: BOM tidak menempel di nama kolom
-    assert df.loc[0, "zip"] == "01037"                    # Req 1.2: nol di depan tidak hilang
-    assert df.loc[0, "note"] == "NA"                      # teks "NA" tetap teks, bukan NaN
-    assert pd.isna(df.loc[1, "note"])                     # hanya sel kosong yang menjadi NaN
+    assert list(df.columns) == ["zip", "city", "note"]   # BOM tidak ikut jadi nama kolom
+    assert df.loc[0, "zip"] == "01037"
+    assert df.loc[0, "note"] == "NA"
+    assert pd.isna(df.loc[1, "note"])
 
 
 def test_missing_file_names_the_file(tmp_path, one_source):
-    with pytest.raises(FileNotFoundError, match="places.csv"):   # Req 1.4
+    with pytest.raises(FileNotFoundError, match="places.csv"):
         extract.extract_csv_files(tmp_path)
 
 
 def test_unexpected_columns_name_the_file_and_columns(tmp_path, one_source):
     write_csv(tmp_path / "places.csv", "zip,kota,note\n01037,sao paulo,x\n")
-    with pytest.raises(ValueError, match=r"places\.csv.*city.*kota"):   # Req 1.4
+    with pytest.raises(ValueError, match=r"places\.csv.*city.*kota"):
         extract.extract_csv_files(tmp_path)
 
 
-# ---------- API: retry ----------------------------------------------------------
 
 class FakeResponse:
     def __init__(self, status_code, payload=None):
@@ -60,7 +58,7 @@ class FakeResponse:
 
 @pytest.fixture
 def fake_api(monkeypatch):
-    """Mengganti requests.get dengan daftar respons berurutan; time.sleep dicatat, tidak benar-benar tidur."""
+    """requests.get diganti daftar respons berurutan, time.sleep cuma dicatat."""
     state = {"responses": [], "calls": 0, "sleeps": []}
 
     def fake_get(url, params, timeout):
@@ -78,12 +76,12 @@ def fake_api(monkeypatch):
 def test_retry_until_success_with_backoff(fake_api):
     fake_api["responses"] = [requests.ConnectionError(), requests.Timeout(), FakeResponse(200, {"ok": 1})]
     assert extract._get_with_retry("http://api", {}) == {"ok": 1}
-    assert fake_api["sleeps"] == [2, 4]                  # Req 2.2: jeda bertambah
+    assert fake_api["sleeps"] == [2, 4]
 
 
 def test_gives_up_after_three_retries(fake_api):
     fake_api["responses"] = [FakeResponse(503)] * 4
-    with pytest.raises(RuntimeError, match="3 retry"):   # Req 2.3
+    with pytest.raises(RuntimeError, match="3 retry"):
         extract._get_with_retry("http://api", {})
     assert fake_api["calls"] == 4 and fake_api["sleeps"] == [2, 4, 8]
 
@@ -100,6 +98,18 @@ def test_exchange_rates_parsed_sorted_as_text(fake_api):
     df = extract.extract_exchange_rates(date(2018, 1, 4), date(2018, 1, 5))
     assert df["rate_date"].tolist() == ["2018-01-04", "2018-01-05"]
     assert df["rate"].tolist() == ["0.3", "0.31"]
+
+
+@pytest.mark.parametrize("payload", [
+    {},
+    {"rates": []},
+    {"rates": {"2018-01-04": "0.3"}},
+    {"rates": {"2018-01-04": {"EUR": 0.2}}},
+])
+def test_unexpected_api_response_is_rejected(fake_api, payload):
+    fake_api["responses"] = [FakeResponse(200, payload)]
+    with pytest.raises(RuntimeError):
+        extract.extract_exchange_rates(date(2018, 1, 4), date(2018, 1, 5))
 
 
 def test_exchange_rate_range_starts_before_first_order():

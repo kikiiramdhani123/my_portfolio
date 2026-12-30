@@ -1,7 +1,7 @@
 -- =============================================================================
 -- 03_mart_tables.sql
 -- Layer mart: tabel ringkasan siap pakai untuk analis/dashboard.
--- Definisi metrik ada di specs/design.md §3.3.
+-- Definisi metrik ada di docs/design.md bagian 3.3.
 -- Revenue hanya dari order dengan status NOT IN ('canceled', 'unavailable').
 -- =============================================================================
 

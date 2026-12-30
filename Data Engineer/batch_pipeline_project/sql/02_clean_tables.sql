@@ -1,8 +1,8 @@
 -- =============================================================================
 -- 02_clean_tables.sql
 -- Layer clean: tipe data benar, primary key, foreign key, dan CHECK constraint.
--- CHECK constraint di sini adalah "jaring pengaman" kedua: aturan yang sama sudah
--- difilter di transform.py, tapi kalau ada bug, database yang akan menolaknya.
+-- CHECK constraint ini lapis pengaman kedua. Aturan yang sama sudah difilter di transform,
+-- tapi kalau ada bug, database yang akan menolaknya.
 -- Urutan CREATE = urutan dependensi FK (induk dulu, baru anak).
 -- =============================================================================
 

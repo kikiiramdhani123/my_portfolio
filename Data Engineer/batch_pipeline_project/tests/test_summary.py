@@ -1,14 +1,14 @@
-"""Requirement 7.6 & 10: nilai mart dibandingkan dengan angka yang dihitung manual.
+"""Nilai mart dibandingkan dengan angka yang dihitung manual.
 
 Order penjualan di dataset mini: O1 (Jumat 2018-01-05, 165 BRL) dan O2 (Sabtu 2018-01-06, 220 BRL).
-O3 canceled → tidak masuk. Kurs Jumat 0,31 juga dipakai hari Sabtu (forward fill).
+O3 canceled jadi tidak dihitung. Kurs Jumat 0,31 juga dipakai hari Sabtu (forward fill).
 """
 
 import pandas as pd
 import pytest
 
 from sample_data import O1, O2, S1, S2
-from transform.summary import latest_review_score
+from olist_pipeline.pandas_engine.summary import build_summaries, latest_review_score
 
 
 def row(df, **key):
@@ -33,9 +33,9 @@ def test_daily_sales(mart_sample):
     assert friday["item_revenue_brl"] == pytest.approx(150.00)
     assert friday["freight_revenue_brl"] == pytest.approx(15.00)
     assert friday["total_revenue_brl"] == pytest.approx(165.00)
-    assert friday["total_revenue_usd"] == pytest.approx(51.15)  # 165 × 0,31
+    assert friday["total_revenue_usd"] == pytest.approx(51.15)  # 165 x 0,31
     saturday = row(daily, sales_date=pd.Timestamp("2018-01-06"))
-    assert saturday["total_revenue_usd"] == pytest.approx(68.20)  # 220 × 0,31 (kurs Jumat)
+    assert saturday["total_revenue_usd"] == pytest.approx(68.20)  # 220 x 0,31 (kurs Jumat)
 
 
 def test_monthly_category_sales(mart_sample):
@@ -51,7 +51,7 @@ def test_monthly_category_sales(mart_sample):
 def test_seller_performance_counts_each_order_once(mart_sample):
     sellers = mart_sample["seller_performance"]
     s1 = row(sellers, seller_id=S1)
-    # S1 punya 2 item di order O1: review & pengiriman O1 dihitung SEKALI, bukan dua kali
+    # S1 punya 2 item di order O1, tapi review dan pengirimannya tetap dihitung sekali
     assert (s1["total_orders"], s1["total_items"]) == (1, 2)
     assert s1["total_revenue_brl"] == pytest.approx(165.00)
     assert (s1["avg_review_score"], s1["avg_delivery_days"], s1["late_delivery_rate"]) == (5.0, 5.0, 0.0)
@@ -69,7 +69,6 @@ def test_state_delivery_summary(mart_sample):
 
 
 def test_missing_exchange_rate_fails_loudly(clean_sample):
-    from transform.summary import build_summaries
     clean = dict(clean_sample)
     clean["exchange_rates"] = clean_sample["exchange_rates"].iloc[:1]   # kurs 5 & 6 Jan hilang
     with pytest.raises(ValueError, match="tidak punya kurs"):

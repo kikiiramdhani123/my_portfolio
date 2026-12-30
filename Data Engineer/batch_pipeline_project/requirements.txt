@@ -1,6 +1,15 @@
-pandas>=2.3.3
-SQLAlchemy>=2.0.43
-psycopg[binary]>=3.2.10
-python-dotenv>=1.1.0
-requests>=2.32.0
-pytest>=8.4.0
+# Versi di-pin supaya hasil install selalu sama dan update package tidak masuk tanpa dicek dulu.
+
+pandas==3.0.6
+SQLAlchemy==2.1.5
+psycopg[binary]==3.3.6
+python-dotenv==1.2.4
+requests==2.34.2
+
+# engine PySpark (python main.py --engine spark), butuh Java 17+
+pyspark==4.2.0
+pyarrow==26.0.0
+
+# test & benchmark
+pytest==9.1.1
+psutil==7.2.2

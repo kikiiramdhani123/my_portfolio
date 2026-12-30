@@ -1,22 +1,21 @@
-"""Dataset mini untuk unit test: bentuknya sama persis dengan hasil extract (semua kolom teks).
+"""Dataset mini untuk unit test, bentuknya sama dengan hasil extract (semua kolom teks).
 
-Setiap baris sengaja dibuat untuk menguji satu aturan. Angka yang diharapkan di test_summary.py
-dihitung manual dari data di bawah ini:
+Setiap baris dibuat untuk menguji satu aturan. Angka di test_summary.py dihitung manual dari sini:
 
-  O1  delivered, 2 item (P1 + P2), 2 review (yang terakhir dijawab: skor 5), cicilan 0 → 1
-  O2  delivered TERLAMBAT, carrier sebelum purchase → NULL, 2 review (terakhir: skor 4), voucher 0 BRL dibuang
-  O3  canceled tanpa item → dipertahankan; review sebelum purchase dibuang; payment not_defined dibuang
-  O4  shipped TANPA item → order dibuang, payment-nya ikut dibuang
-  O5  diterima sebelum dibeli → order dibuang, item-nya ikut dibuang
+  O1  delivered, 2 item (P1 + P2), 2 review (yang terakhir dijawab: skor 5), cicilan 0 jadi 1
+  O2  delivered terlambat, carrier sebelum purchase jadi NULL, 2 review (terakhir: skor 4), voucher 0 BRL dibuang
+  O3  canceled tanpa item tetap disimpan; review sebelum purchase dibuang; payment not_defined dibuang
+  O4  shipped tanpa item, order dibuang, payment-nya ikut dibuang
+  O5  diterima sebelum dibeli, order dibuang, item-nya ikut dibuang
 """
 
 import pandas as pd
 
-from config import CSV_SOURCES
+from olist_pipeline.config import CSV_SOURCES
 
 
 def hex_id(kind: str, n: int) -> str:
-    """ID 32 karakter heksadesimal seperti ID Olist. kind = 1 karakter hex pembeda jenis."""
+    """ID 32 karakter hex seperti ID Olist. kind = karakter pertama untuk membedakan jenisnya."""
     return f"{kind}{n:031x}"
 
 
@@ -40,7 +39,7 @@ def build_raw_sample() -> dict[str, pd.DataFrame]:
         "geolocation": make_raw("geolocation", [
             ("01037", "-23.54", "-46.63", "são paulo", "SP"),
             ("01037", "-23.54", "-46.63", "são paulo", "SP"),     # duplikat penuh
-            ("01037", "-23.56", "-46.65", "sao paulo", "SP"),     # sama dengan atas setelah normalisasi
+            ("01037", "-23.56", "-46.65", "sao paulo", "SP"),     # sama dengan baris atas setelah normalisasi
             ("01037", "-23.55", "-46.64", "santo andre", "SP"),
             ("13023", "-22.90", "-47.06", "campinas", "SP"),
             ("99999", "40.71", "-74.00", "new york", "SP"),       # di luar Brasil

@@ -1,21 +1,21 @@
-"""Konfigurasi pipeline: path, sumber data, API, dan aturan validasi.
-
-Semua "angka ajaib" dikumpulkan di sini, bukan tersebar di kode, sehingga mudah
-dicari dan diubah tanpa menyentuh logika pipeline.
-"""
+"""Semua pengaturan pipeline: path, sumber data, API, aturan validasi, dan Spark."""
 
 import logging
 from pathlib import Path
 
-BASE_DIR = Path(__file__).resolve().parent
-DATA_DIR = BASE_DIR / "data"
-ENV_FILE = BASE_DIR / ".env"
+import pandas as pd
+
+# pandas 3 otomatis pakai PyArrow untuk kolom string kalau pyarrow terpasang (dibutuhkan Spark).
+# Di pipeline ini Arrow malah 2x lebih lambat karena Series.isin di string Arrow jauh lebih lambat.
+# Detailnya ada di docs/pandas_vs_pyspark.md.
+pd.set_option("mode.string_storage", "python")
+
+PROJECT_DIR = Path(__file__).resolve().parent.parent
+DATA_DIR = PROJECT_DIR / "data"
+ENV_FILE = PROJECT_DIR / ".env"
 DB_CONNECT_TIMEOUT_SECONDS = 10
 
-# --- Sumber CSV --------------------------------------------------------------
-# key = nama tabel di schema raw; "columns" = header yang WAJIB ada (urutan persis).
-# Jika Kaggle mengubah struktur file, pipeline akan berhenti di extract (Req 1.4),
-# bukan gagal diam-diam di tengah transform.
+# key = nama tabel di schema raw, columns = header CSV yang wajib ada (urutannya juga)
 CSV_SOURCES = {
     "customers": {
         "file": "olist_customers_dataset.csv",
@@ -65,18 +65,17 @@ CSV_SOURCES = {
     },
 }
 
-# --- API kurs (Frankfurter, gratis tanpa API key) -----------------------------
+# Frankfurter API, gratis dan tanpa API key
 EXCHANGE_RATE_API_URL = "https://api.frankfurter.dev/v1"
 BASE_CURRENCY = "BRL"
 QUOTE_CURRENCY = "USD"
 API_TIMEOUT_SECONDS = 30
-API_MAX_RETRIES = 3            # 1 percobaan awal + 3 retry
-API_BACKOFF_SECONDS = 2        # jeda retry: 2, 4, 8 detik
-# Tanggal order pertama jatuh di hari Minggu (tidak ada kurs). Ambil kurs mulai
-# beberapa hari lebih awal agar forward fill di transform punya nilai awal.
+API_MAX_RETRIES = 3
+API_BACKOFF_SECONDS = 2
+# Order pertama jatuh di hari Minggu (tidak ada kurs), jadi ambil kurs beberapa hari sebelumnya
+# supaya forward fill punya nilai awal.
 EXCHANGE_RATE_LOOKBACK_DAYS = 7
 
-# --- Aturan validasi (dipakai di transform & quality check) ------------------
 BRAZIL_BOUNDS = {"lat_min": -33.75, "lat_max": 5.27, "lng_min": -73.99, "lng_max": -34.79}
 BRAZIL_STATES = {
     "AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS", "MG", "PA",
@@ -84,21 +83,20 @@ BRAZIL_STATES = {
 }
 ORDER_STATUSES = {"created", "approved", "invoiced", "processing", "shipped", "delivered",
                   "canceled", "unavailable"}
-NON_REVENUE_STATUSES = {"canceled", "unavailable"}   # tidak dihitung sebagai penjualan
+NON_REVENUE_STATUSES = {"canceled", "unavailable"}
 PAYMENT_TYPES = {"credit_card", "boleto", "voucher", "debit_card"}
-MAX_SHIPPING_LIMIT_DAYS = 90   # batas kirim > 90 hari setelah beli dianggap tidak valid (p99.9 = 36 hari)
+MAX_SHIPPING_LIMIT_DAYS = 90   # p99.9 di data asli cuma 36 hari
 
 UNKNOWN_CATEGORY = "unknown"
-# Kategori produk yang tidak ada di file terjemahan Kaggle
+# kategori yang tidak ada di file terjemahan Kaggle
 CATEGORY_TRANSLATION_OVERRIDES = {
     "pc_gamer": "pc_gamer",
     "portateis_cozinha_e_preparadores_de_alimentos": "portable_kitchen_food_processors",
     UNKNOWN_CATEGORY: UNKNOWN_CATEGORY,
 }
-# Singkatan kota yang ditemukan saat profiling (sudah dinormalisasi)
 CITY_ABBREVIATIONS = {"sbc": "sao bernardo do campo"}
 
-# Primary key setiap tabel clean: dipakai untuk deduplikasi & quality check
+# Urutan key = urutan load (tabel induk dulu, baru anak)
 CLEAN_PRIMARY_KEYS = {
     "category_translation": ["category_name"],
     "geolocation": ["zip_code_prefix"],
@@ -111,7 +109,6 @@ CLEAN_PRIMARY_KEYS = {
     "order_payments": ["order_id", "payment_sequential"],
     "order_reviews": ["review_id", "order_id"],
 }
-# Urutan dict di atas = urutan load (induk → anak, sesuai foreign key)
 CLEAN_LOAD_ORDER = list(CLEAN_PRIMARY_KEYS)
 
 MART_PRIMARY_KEYS = {
@@ -120,9 +117,29 @@ MART_PRIMARY_KEYS = {
     "seller_performance": ["seller_id"],
     "state_delivery_summary": ["customer_state"],
 }
-MART_LOAD_ORDER = list(MART_PRIMARY_KEYS)   # tabel mart tidak saling ber-FK, urutan bebas
+MART_LOAD_ORDER = list(MART_PRIMARY_KEYS)
 
-# --- Logging -----------------------------------------------------------------
+RAW_TABLES = [*CSV_SOURCES, "exchange_rates"]
+
+# Daftar tabel yang boleh ditulis pipeline. Nama tabel di SQL dinamis (TRUNCATE, COPY, dll.)
+# tidak bisa dikirim sebagai parameter, jadi dicek ke daftar ini dulu (lihat db.qualified_table).
+PIPELINE_TABLES = {"raw": RAW_TABLES, "clean": CLEAN_LOAD_ORDER, "mart": MART_LOAD_ORDER}
+
+SPARK_MASTER = "local[*]"
+SPARK_DRIVER_MEMORY = "4g"
+# Default 200 partisi terlalu banyak untuk ~1,5 juta baris, overhead task-nya lebih besar dari kerjanya
+SPARK_SHUFFLE_PARTITIONS = 16
+JARS_DIR = PROJECT_DIR / "jars"
+# Driver JDBC diunduh langsung dari Maven Central dan dicek SHA-256-nya.
+# Tidak pakai spark.jars.packages karena di Windows butuh winutils.exe.
+JDBC_DRIVER_VERSION = "42.7.7"
+JDBC_DRIVER_SHA256 = "157963d60ae66d607e09466e8c0cdf8087e9cb20d0159899ffca96bca2528460"
+JDBC_DRIVER_URL = (f"https://repo1.maven.org/maven2/org/postgresql/postgresql/{JDBC_DRIVER_VERSION}/"
+                   f"postgresql-{JDBC_DRIVER_VERSION}.jar")
+JDBC_BATCH_SIZE = 10_000
+JDBC_WRITE_PARTITIONS = 4
+STAGING_SCHEMA = "staging"
+
 LOG_FORMAT = "%(asctime)s | %(levelname)-7s | %(name)s | %(message)s"
 LOG_DATE_FORMAT = "%Y-%m-%d %H:%M:%S"
 

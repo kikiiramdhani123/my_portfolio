@@ -1,19 +1,19 @@
 import pytest
 
 from sample_data import build_raw_sample
-from transform.summary import build_summaries
-from transform.transform import transform_all
+from olist_pipeline.pandas_engine.summary import build_summaries
+from olist_pipeline.pandas_engine.transform import transform_all
 
 
 @pytest.fixture
 def raw_sample():
-    """Dataset mini baru untuk setiap test, sehingga test boleh mengubahnya."""
+    """Dataset mini baru per test, jadi boleh diubah di dalam test."""
     return build_raw_sample()
 
 
 @pytest.fixture(scope="session")
 def clean_sample():
-    """Hasil transform dataset mini. Dipakai bersama: test WAJIB meng-copy sebelum mengubah."""
+    """Dipakai bersama antar test. Copy dulu sebelum diubah."""
     return transform_all(build_raw_sample())
 
 

@@ -1,7 +1,7 @@
 -- =============================================================================
 -- 01_raw_tables.sql
 -- Layer raw: nama kolom SAMA PERSIS dengan header CSV, semua bertipe TEXT.
--- Tidak ada PK/constraint — layer ini tidak boleh menolak data dari sumber.
+-- Tidak ada PK/constraint, layer ini tidak boleh menolak data dari sumber.
 -- Validasi dan tipe data adalah tugas layer clean.
 -- =============================================================================
 

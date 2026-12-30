@@ -1,4 +1,4 @@
-# Olist Batch Pipeline — Dari Data Mentah Menjadi Laporan Siap Pakai
+# Olist Batch Pipeline: Dari Data Mentah Menjadi Laporan Siap Pakai
 
 Proyek ini mengolah **±100 ribu transaksi belanja online** dari marketplace Brasil (Olist) yang awalnya berupa
 file mentah yang berantakan, menjadi tabel laporan yang **bersih, terverifikasi, dan siap dianalisis**, cukup
@@ -13,9 +13,12 @@ dengan satu perintah dan dalam waktu sekitar satu menit.
 > - **Yang dibangun:** pipeline otomatis yang membaca 9 file data + 1 sumber online (kurs mata uang),
 >   membersihkannya, lalu menyimpannya ke database dalam 3 tahap (mentah → bersih → ringkasan).
 > - **Skala:** 1,55 juta baris data mentah → 570 ribu baris bersih → 4.976 baris laporan, selesai dalam **±62 detik**.
-> - **Kualitas:** 171 pemeriksaan otomatis setiap kali dijalankan, 72 automated test, dan pengecekan ulang hasil
+> - **Kualitas:** 171 pemeriksaan otomatis setiap kali dijalankan, 127 automated test, dan pengecekan ulang hasil
 >   dengan metode kedua yang independen. Hasilnya **cocok 100%**, dengan selisih total pendapatan R$ 0,00.
-> - **Teknologi:** Python (pandas), PostgreSQL, SQL, REST API, pytest.
+> - **Dua "mesin" pengolah:** pipeline yang sama ditulis dengan **pandas** dan **PySpark**, hasilnya dibuktikan sama,
+>   lalu dibandingkan secara terukur. Untuk data sebesar ini, pandas **3× lebih cepat** dan **7× lebih hemat memori**
+>   ([laporan lengkap](docs/pandas_vs_pyspark.md)).
+> - **Teknologi:** Python (pandas, PySpark), PostgreSQL, SQL, REST API, pytest.
 
 ---
 
@@ -26,12 +29,13 @@ dengan satu perintah dan dalam waktu sekitar satu menit.
 3. [Apa saja yang "dibersihkan"?](#3-apa-saja-yang-dibersihkan)
 4. [Hasil: apa yang bisa kita pelajari dari datanya?](#4-hasil-apa-yang-bisa-kita-pelajari-dari-datanya)
 5. [Bagaimana saya tahu hasilnya benar?](#5-bagaimana-saya-tahu-hasilnya-benar)
-6. [Teknologi yang dipakai](#6-teknologi-yang-dipakai)
-7. [Cara menjalankan proyek ini](#7-cara-menjalankan-proyek-ini)
-8. [Pelajaran yang saya dapat](#8-pelajaran-yang-saya-dapat)
-9. [Struktur folder & dokumen teknis](#9-struktur-folder--dokumen-teknis)
-10. [Glosarium: istilah yang sering muncul](#10-glosarium-istilah-yang-sering-muncul)
-11. [Tentang saya](#11-tentang-saya)
+6. [pandas vs PySpark: mana yang lebih baik?](#6-pandas-vs-pyspark-mana-yang-lebih-baik)
+7. [Teknologi yang dipakai](#7-teknologi-yang-dipakai)
+8. [Cara menjalankan proyek ini](#8-cara-menjalankan-proyek-ini)
+9. [Pelajaran yang saya dapat](#9-pelajaran-yang-saya-dapat)
+10. [Struktur folder & dokumen teknis](#10-struktur-folder--dokumen-teknis)
+11. [Glosarium: istilah yang sering muncul](#11-glosarium-istilah-yang-sering-muncul)
+12. [Tentang saya](#12-tentang-saya)
 
 ---
 
@@ -140,7 +144,7 @@ Beberapa perbaikan lain yang dilakukan:
 - **Kolom baru yang berguna.** Contohnya lama pengiriman (hari), apakah paket telat, total nilai barang + ongkir,
   dan pendapatan dalam USD.
 
-Daftar lengkap aturan beserta jumlah data yang terdampak ada di [specs/requirements.md](specs/requirements.md).
+Daftar lengkap aturan beserta jumlah data yang terdampak ada di [docs/data_rules.md](docs/data_rules.md).
 
 ---
 
@@ -151,7 +155,7 @@ Berikut beberapa temuan dari data penjualan **4 September 2016 – 3 September 2
 
 **Gambaran umum:** 98.199 pesanan dengan total pendapatan **R$ 15,74 juta (± US$ 4,69 juta)**.
 
-### Temuan 1 — Black Friday adalah hari tersibuk sepanjang dua tahun
+### Temuan 1: Black Friday adalah hari tersibuk sepanjang dua tahun
 
 | Tanggal | Pesanan | Pendapatan (BRL) |
 |---|---:|---:|
@@ -170,7 +174,7 @@ ORDER BY total_orders DESC
 LIMIT 3;
 ```
 
-### Temuan 2 — Paket yang telat membuat nilai ulasan anjlok
+### Temuan 2: Paket yang telat membuat nilai ulasan anjlok
 
 | Status pengiriman | Jumlah pesanan | Rata-rata bintang | Ulasan buruk (1–2 bintang) |
 |---|---:|---:|---:|
@@ -180,7 +184,7 @@ LIMIT 3;
 Hanya 6,8% paket yang terlambat, tapi **6 dari 10** pembeli yang paketnya terlambat memberi ulasan buruk.
 Artinya, ketepatan waktu pengiriman sangat menentukan kepuasan pelanggan.
 
-### Temuan 3 — Lokasi pembeli sangat memengaruhi pengalaman belanja
+### Temuan 3: Lokasi pembeli sangat memengaruhi pengalaman belanja
 
 | Negara bagian | Pesanan | Rata-rata lama kirim | Paket telat | Rata-rata bintang |
 |---|---:|---:|---:|---:|
@@ -198,7 +202,7 @@ FROM mart.state_delivery_summary
 ORDER BY avg_delivery_days;
 ```
 
-### Temuan 4 — Kategori terlaris dan penjual terbesar
+### Temuan 4: Kategori terlaris dan penjual terbesar
 
 | Kategori | Pesanan | Pendapatan (BRL) |
 |---|---:|---:|
@@ -232,31 +236,63 @@ dicek dengan beberapa lapis pemeriksaan:
 | **1. Pemeriksaan otomatis setiap run** | 121 aturan untuk data bersih (contoh: tidak ada ID ganda, nilai bintang harus 1–5, tanggal terima tidak boleh sebelum tanggal beli) + 50 aturan untuk tabel laporan | Semua lolos. Jika satu saja gagal, pipeline berhenti |
 | **2. Aturan di database** | Database sendiri menolak data yang melanggar aturan, sebagai jaring pengaman terakhir | Diuji dengan sengaja memasukkan data salah, dan database menolaknya |
 | **3. "Semua atau tidak sama sekali"** | Jika penyimpanan gagal di tengah jalan, semua perubahan dibatalkan (*rollback*) | Database tidak pernah berisi data setengah jadi |
-| **4. Automated test** | 72 test yang mengecek setiap aturan pembersihan dengan data contoh yang hasilnya sudah dihitung manual | 72/72 lolos, ±16 detik |
-| **5. Menguji si pemeriksa** | Kesalahan sengaja disisipkan ke data untuk memastikan pemeriksaan otomatis benar-benar menangkapnya (*mutation test*) | 18/18 kesalahan di data bersih dan 10/10 di laporan tertangkap |
+| **4. Automated test** | 84 test yang mengecek setiap aturan pembersihan dengan data contoh yang hasilnya sudah dihitung manual | 84/84 lolos, ±25 detik |
+| **5. Menguji si pemeriksa** | Kesalahan sengaja disisipkan ke data untuk memastikan pemeriksaan otomatis benar-benar menangkapnya (*mutation test*) | 18/18 kesalahan di data bersih dan 10/10 di laporan tertangkap, di kedua mesin |
 | **6. Dihitung ulang dengan cara lain** | Keempat tabel laporan dihitung ulang dari nol memakai SQL murni ([sql/04_verify.sql](sql/04_verify.sql)), lalu dibandingkan dengan hasil Python | **0 perbedaan**, dan total pendapatan di keempat tabel cocok sampai sen terakhir |
 | **7. Uji skenario gagal** | Database mati, password salah, internet putus, data rusak | Pipeline berhenti dengan pesan yang jelas dan data lama tetap utuh |
+| **8. Dua mesin, satu jawaban** | Seluruh pipeline ditulis ulang dengan PySpark, lalu ke-14 tabel hasilnya dibandingkan sel per sel dengan versi pandas (43 test tambahan) | 9 tabel identik persis, 5 tabel hanya berbeda pembulatan ≤ 1 sen. Total pendapatan sama sampai sen terakhir |
 
 Logikanya sederhana: kalau dua cara yang berbeda menghasilkan angka yang sama persis, kecil sekali kemungkinan
 keduanya salah dengan cara yang sama.
 
 ---
 
-## 6. Teknologi yang dipakai
+## 6. pandas vs PySpark: mana yang lebih baik?
+
+**pandas** mengolah data di memori satu komputer. **PySpark** (Apache Spark) dirancang untuk membagi pekerjaan ke
+banyak komputer sekaligus dan sering disebut alat standar "big data". Untuk menjawab mana yang lebih cocok, pipeline
+ini saya tulis **dua kali** dengan aturan yang sama persis, membuktikan hasilnya sama, lalu mengukur keduanya.
+
+Analogi: pandas adalah **satu koki yang sangat cepat** di dapur kecil. Spark adalah **dapur besar dengan banyak koki**
+dan seorang manajer yang membagi tugas. Untuk memasak 10 porsi, koki tunggal selesai lebih dulu, karena dapur besar
+menghabiskan waktu untuk rapat pembagian tugas. Dapur besar baru unggul ketika pesanannya ribuan porsi dan
+tidak muat dikerjakan di satu meja.
+
+| Diukur di laptop yang sama (median 3 kali jalan) | pandas | PySpark |
+|---|---:|---:|
+| Waktu pipeline lengkap | **65,8 detik** | 196,1 detik |
+| Memori terpakai | **541 MB** | 3.687 MB |
+| Kerja prosesor (CPU) | **61 detik** | 474 detik |
+| Satu-satunya tahap yang lebih cepat | | Menyimpan data bersih ke database (29 vs 40 detik), karena menulis paralel |
+
+Saat data diperbesar sampai **6× lipat (9,3 juta baris)**, selisihnya mengecil dari 8× menjadi 3,3×, tapi pandas tetap
+lebih cepat. Keunggulan Spark ada di sisi lain: memorinya tidak ikut membengkak (±4,7 GB, sementara pandas terus naik),
+sehingga Spark tetap bisa bekerja ketika data sudah tidak muat di memori satu komputer.
+
+**Kesimpulan:** untuk data sebesar ini, pandas adalah pilihan yang tepat, dan menjadi mesin bawaan proyek.
+Spark tersedia untuk dicoba (`python main.py --engine spark`) dan menjadi pilihan saat data tumbuh melebihi memori
+satu komputer atau saat tersedia banyak komputer (*cluster*). Rincian per tahap, memori, CPU, uji skala, dan semua
+jebakan teknis yang ditemukan ada di [docs/pandas_vs_pyspark.md](docs/pandas_vs_pyspark.md).
+
+---
+
+## 7. Teknologi yang dipakai
 
 | Teknologi | Apa itu? (penjelasan singkat) | Dipakai untuk |
 |---|---|---|
 | **Python** | Bahasa pemrograman yang populer untuk mengolah data | Seluruh logika pipeline |
-| **pandas** | Library Python untuk mengolah tabel, mirip Excel tapi lewat kode | Membersihkan dan meringkas data |
+| **pandas** | Library Python untuk mengolah tabel, mirip Excel tapi lewat kode | Membersihkan dan meringkas data (mesin bawaan) |
+| **PySpark (Apache Spark)** | Mesin pengolah data yang bisa membagi pekerjaan ke banyak komputer | Mesin kedua, untuk perbandingan dan data yang lebih besar |
+| **Java** | Platform tempat Spark berjalan | Dibutuhkan hanya untuk mesin PySpark |
 | **PostgreSQL** | Database, tempat penyimpanan data yang terstruktur dan andal | Menyimpan layer raw, clean, dan mart |
 | **SQL** | Bahasa untuk mengambil dan mengolah data di database | Membuat tabel, verifikasi, dan analisis |
 | **SQLAlchemy + psycopg** | Penghubung antara Python dan PostgreSQL | Mengirim data ke database |
 | **REST API (Frankfurter)** | Layanan online gratis yang menyediakan data kurs mata uang | Mengambil kurs BRL→USD harian |
-| **pytest** | Alat untuk menjalankan automated test | 72 test otomatis |
+| **pytest** | Alat untuk menjalankan automated test | 127 test otomatis |
 
 ---
 
-## 7. Cara menjalankan proyek ini
+## 8. Cara menjalankan proyek ini
 
 > Bagian ini untuk yang ingin mencoba sendiri. Perintah di bawah memakai **Windows (PowerShell)**. Pengguna
 > macOS/Linux cukup mengganti `.venv\Scripts\activate` dengan `source .venv/bin/activate` dan `copy` dengan `cp`.
@@ -266,6 +302,7 @@ keduanya salah dengan cara yang sama.
 - **Python** (diuji dengan versi 3.14)
 - **PostgreSQL** (diuji dengan versi 18)
 - Koneksi internet (untuk mengambil kurs mata uang)
+- **Java 17 atau lebih baru**, hanya jika ingin mencoba mesin PySpark (diuji dengan Java 25)
 
 ### Langkah-langkah
 
@@ -290,6 +327,9 @@ psql -U postgres -d olist -f sql/02_clean_tables.sql
 psql -U postgres -d olist -f sql/03_mart_tables.sql
 ```
 
+Disarankan juga membuat user database khusus untuk pipeline supaya tidak memakai superuser `postgres`
+(langkahnya ada di bagian atas file [sql/05_pipeline_role.sql](sql/05_pipeline_role.sql)).
+
 **4. Atur koneksi database.** Salin file contoh, lalu isi username, password, dan nama database milikmu:
 
 ```powershell
@@ -311,17 +351,25 @@ python main.py
 Jika berhasil, baris terakhir di layar akan berbunyi `Pipeline SUKSES`. Pipeline aman dijalankan berulang kali
 karena hasilnya selalu sama.
 
+Untuk memakai mesin PySpark (hasilnya sama, prosesnya ±3 menit):
+
+```powershell
+python main.py --engine spark
+```
+
 **6. (Opsional) Jalankan test dan verifikasi:**
 
 ```powershell
-pytest                     # semua 72 test (±16 detik, tanpa database & internet)
-pytest -m "not slow"       # versi cepat, tanpa test yang memakai dataset lengkap
+pytest -m "not spark"      # 84 test mesin pandas (±25 detik, tanpa database & internet)
+pytest -m "not spark and not slow"   # versi tercepat (±5 detik)
+pytest                     # semua 127 test, termasuk perbandingan pandas vs PySpark (±8 menit, butuh Java)
 psql -U postgres -d olist -f sql/04_verify.sql   # verifikasi hasil langsung di database
+python -m benchmark.run --mode e2e --repeat 3 --out benchmark/results/e2e_x1.json   # ulangi benchmark
 ```
 
 ---
 
-## 8. Pelajaran yang saya dapat
+## 9. Pelajaran yang saya dapat
 
 **1. Kenali datanya dulu, baru membersihkan.**
 Banyak masalah di dataset ini tidak terlihat sekilas, misalnya paket yang "diterima sebelum dikirim" atau ulasan
@@ -350,9 +398,15 @@ tidak akan ketahuan kalau saya hanya menguji skenario normal. Setelah diperbaiki
 10 detik dengan pesan yang jelas.
 
 **7. Rencanakan sebelum menulis kode.**
-Proyek ini dimulai dari tiga dokumen: *apa* yang dibangun ([requirements](specs/requirements.md)), *bagaimana*
-membangunnya ([design](specs/design.md)), dan *urutan* pengerjaannya ([tasks](specs/tasks.md)). Setiap keputusan
-ditulis beserta alasannya, sehingga mudah ditinjau ulang dan dijelaskan ke orang lain.
+Sebelum menulis kode, saya mencatat dulu aturan datanya ([data_rules](docs/data_rules.md)) dan rancangan teknisnya
+([design](docs/design.md)). Setiap keputusan ditulis beserta alasannya, sehingga mudah ditinjau ulang dan
+dijelaskan ke orang lain.
+
+**8. Alat yang "lebih canggih" belum tentu lebih baik. Ukur dulu.**
+Spark sering dianggap selalu lebih cepat untuk data besar. Setelah diukur, untuk 1,5 juta baris pandas justru
+3× lebih cepat dan 7× lebih hemat memori, karena Spark menghabiskan banyak waktu untuk mengoordinasikan
+pekerjaannya. Proses menulis ulang ke Spark juga membongkar banyak hal tersembunyi: satu kesalahan logika di versi
+pandas yang selama ini tidak terlihat, dan sebuah library tambahan yang diam-diam membuat pandas 2× lebih lambat.
 
 ### Yang bisa dikembangkan selanjutnya
 
@@ -360,34 +414,53 @@ ditulis beserta alasannya, sehingga mudah ditinjau ulang dan dijelaskan ke orang
 - Hanya memproses data baru, bukan semua data setiap kali (*incremental load*), untuk data yang terus bertambah.
 - Membuat dashboard visual dari tabel `mart`.
 - Membungkus database dengan Docker agar proyek bisa dijalankan dengan lebih sedikit langkah.
+- Menjalankan mesin PySpark di *cluster* (misalnya Databricks) untuk menguji keunggulan Spark yang tidak bisa
+  diuji di satu laptop.
 
 ---
 
-## 9. Struktur folder & dokumen teknis
+## 10. Struktur folder & dokumen teknis
 
 ```text
 batch_pipeline_project/
-├── main.py            # tombol "start": menjalankan seluruh pipeline
-├── config.py          # pengaturan: lokasi file, alamat API, batas validasi
-├── extract/           # tahap 1: membaca CSV & mengambil kurs dari API
-├── transform/         # tahap 2: membersihkan (transform.py), meringkas (summary.py), memeriksa (quality.py)
-├── load/              # tahap 3: menyimpan ke database
-├── sql/               # definisi tabel database (00–03) & query verifikasi (04)
-├── tests/             # 72 automated test
-├── specs/             # dokumen perencanaan: requirements, design, tasks
-├── data/              # dataset Kaggle (tidak di-upload, unduh sendiri)
-└── .env.example       # contoh pengaturan koneksi database
+├── main.py                  # tombol "start": menjalankan seluruh pipeline (--engine pandas|spark)
+├── olist_pipeline/          # semua kode pipeline
+│   ├── config.py            # pengaturan: lokasi file, alamat API, batas validasi, pengaturan Spark
+│   ├── db.py                # koneksi database (dipakai kedua mesin)
+│   ├── pandas_engine/       # extract, transform, quality check, summary, load versi pandas
+│   └── spark_engine/        # tahap yang sama, versi PySpark
+├── sql/                     # definisi tabel (00-03), query verifikasi (04), user database khusus (05)
+├── tests/                   # 127 automated test
+├── benchmark/               # alat ukur pandas vs PySpark (waktu, memori, CPU) & hasilnya
+├── docs/                    # dokumen teknis
+├── data/                    # dataset Kaggle (tidak di-upload, unduh sendiri)
+└── .env.example             # contoh pengaturan koneksi database
 ```
 
-Untuk pembaca teknis, detail lengkap ada di folder [specs/](specs/):
+Untuk pembaca teknis:
 
-- [requirements.md](specs/requirements.md): profil data, semua aturan pembersihan, dan anomali yang sengaja dipertahankan beserta alasannya.
-- [design.md](specs/design.md): arsitektur, diagram tabel (ERD), definisi setiap metrik, dan alasan di balik setiap keputusan teknis.
-- [tasks.md](specs/tasks.md): urutan pengerjaan dan bukti verifikasi tiap tahap.
+- [docs/data_rules.md](docs/data_rules.md): profil data, semua aturan pembersihan, dan anomali yang sengaja dipertahankan beserta alasannya.
+- [docs/design.md](docs/design.md): arsitektur, diagram tabel (ERD), definisi setiap metrik, keamanan, dan alasan di balik setiap keputusan teknis.
+- [docs/pandas_vs_pyspark.md](docs/pandas_vs_pyspark.md): hasil benchmark & analisis teknis per modul kedua mesin.
+
+### Keamanan
+
+Meskipun proyek portofolio, kodenya dibuat dengan kebiasaan yang sama seperti proyek sungguhan:
+
+- **Aman dari SQL injection.** Data tidak pernah ditempel langsung ke perintah SQL. Nama tabel yang terpaksa
+  disusun sebagai teks dicek dulu ke daftar tabel yang diizinkan.
+- **Password tidak pernah ada di kode.** Koneksi dibaca dari file `.env` yang tidak ikut di-upload, dan password
+  disensor di log.
+- **Hak akses secukupnya.** [sql/05_pipeline_role.sql](sql/05_pipeline_role.sql) membuat user database khusus
+  pipeline yang tidak bisa menghapus atau mengubah struktur tabel.
+- **File dari internet dicek.** Driver database yang diunduh otomatis dicocokkan dengan checksum SHA-256, versi
+  library dikunci di `requirements.txt`, dan respons API dicek formatnya sebelum dipakai.
+
+Detailnya ada di [docs/design.md bagian 7](docs/design.md#7-keamanan).
 
 ---
 
-## 10. Glosarium: istilah yang sering muncul
+## 11. Glosarium: istilah yang sering muncul
 
 | Istilah | Arti sederhana |
 |---|---|
@@ -404,10 +477,13 @@ Untuk pembaca teknis, detail lengkap ada di folder [specs/](specs/):
 | **Automated test** | Program kecil yang mengecek apakah kode bekerja sesuai harapan, tanpa perlu dicek manual |
 | **Outlier** | Nilai yang jauh berbeda dari kebanyakan data, tapi belum tentu salah |
 | **BRL / R$** | Real Brasil, mata uang yang dipakai di seluruh transaksi dataset ini |
+| **Engine / mesin** | Library yang melakukan pengolahan data. Proyek ini punya dua: pandas dan PySpark |
+| **Cluster** | Sekumpulan komputer yang bekerja bersama sebagai satu sistem |
+| **Benchmark** | Pengukuran kinerja yang dilakukan dengan cara sama dan bisa diulang, agar perbandingannya adil |
 
 ---
 
-## 11. Tentang saya
+## 12. Tentang saya
 
 Halo, saya **Rizky Ramdhani**. Proyek ini adalah bagian dari portofolio saya untuk belajar dan berkarier di bidang
 **data engineering**. Saya senang mengubah data yang berantakan menjadi informasi yang bisa dipercaya dan dipakai

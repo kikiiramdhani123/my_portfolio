@@ -1,6 +1,6 @@
 -- =============================================================================
 -- 04_verify.sql
--- Query verifikasi data quality SETELAH pipeline dijalankan (Task 10.2).
+-- Query verifikasi data quality setelah pipeline dijalankan.
 -- Jalankan per bagian di DBMS. Setiap bagian menyebut hasil yang diharapkan.
 --
 -- PK, FK, dan CHECK sudah dijaga database (02_clean_tables.sql), jadi tidak diulang di sini.
@@ -36,33 +36,33 @@ ORDER BY tabel, layer DESC;   -- tanpa ORDER BY, urutan hasil UNION ALL tidak di
 --    Diharapkan: SEMUA kolom pelanggaran = 0.
 -- -----------------------------------------------------------------------------
 SELECT
-    -- Req 8.8: review tidak boleh dibuat sebelum order dibeli
+    -- review tidak boleh dibuat sebelum order dibeli
     (SELECT COUNT(*) FROM clean.order_reviews r JOIN clean.orders o USING (order_id)
       WHERE r.creation_date < o.purchase_date)                                        AS review_sebelum_beli,
-    -- Req 8.7: order penjualan wajib punya item
+    -- order penjualan wajib punya item
     (SELECT COUNT(*) FROM clean.orders o
       WHERE o.order_status NOT IN ('canceled', 'unavailable')
         AND NOT EXISTS (SELECT 1 FROM clean.order_items i WHERE i.order_id = o.order_id)) AS order_tanpa_item,
-    -- Req 8.9: batas kirim maksimal 90 hari setelah beli
+    -- batas kirim maksimal 90 hari setelah beli
     (SELECT COUNT(*) FROM clean.order_items i JOIN clean.orders o USING (order_id)
       WHERE i.shipping_limit_at NOT BETWEEN o.purchase_at AND o.purchase_at + INTERVAL '90 days') AS batas_kirim_invalid,
-    -- Req 5.6: setiap tanggal beli punya kurs
+    -- setiap tanggal beli punya kurs
     (SELECT COUNT(*) FROM clean.orders o
       WHERE NOT EXISTS (SELECT 1 FROM clean.exchange_rates r WHERE r.rate_date = o.purchase_date)) AS order_tanpa_kurs,
-    -- Req 5.6: kalender kurs tanpa lubang
+    -- kalender kurs tanpa lubang
     (SELECT (MAX(rate_date) - MIN(rate_date) + 1) - COUNT(*) FROM clean.exchange_rates) AS lubang_kalender_kurs,
-    -- Req 6.4: nama kota seragam (huruf kecil tanpa aksen, tanpa spasi ganda)
+    -- nama kota seragam (huruf kecil tanpa aksen, tanpa spasi ganda)
     (SELECT COUNT(*) FROM (SELECT city FROM clean.customers UNION ALL SELECT city FROM clean.sellers
                            UNION ALL SELECT city FROM clean.geolocation) c
       WHERE city !~ '^[a-z0-9'' .-]+$' OR city LIKE '%  %')                         AS kota_tidak_standar,
-    -- Req 6.6: komentar review rapi
+    -- komentar review rapi
     (SELECT COUNT(*) FROM clean.order_reviews
       WHERE comment_message <> btrim(comment_message) OR comment_message ~ '\s{2,}|[\r\n]'
          OR comment_message = '')                                                     AS komentar_tidak_rapi;
 
 
 -- -----------------------------------------------------------------------------
--- 3. Rekonsiliasi revenue: clean vs setiap tabel mart (Req 10.6)
+-- 3. Rekonsiliasi revenue: clean vs setiap tabel mart
 --    Diharapkan: semua kolom selisih_* = 0.00 (paling banyak beberapa sen karena pembulatan per baris).
 -- -----------------------------------------------------------------------------
 WITH clean_revenue AS (
@@ -80,7 +80,7 @@ FROM clean_revenue c;
 
 -- -----------------------------------------------------------------------------
 -- 4. Hitung ulang mart dengan SQL murni, bandingkan dengan isi mart (implementasi ganda)
---    Mart dibangun dengan pandas (transform/summary.py). Jika dua implementasi yang ditulis
+--    Mart dibangun dengan pandas (olist_pipeline/pandas_engine/summary.py). Jika dua implementasi yang ditulis
 --    dengan cara berbeda menghasilkan angka yang sama, kecil kemungkinan keduanya salah dengan cara sama.
 --    Diharapkan: 0 baris (tidak ada perbedaan) untuk keempat query di bawah.
 -- -----------------------------------------------------------------------------
