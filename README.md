@@ -4,9 +4,16 @@ Data pipelines, data analysis, machine learning and web applications. All data h
 
 [LinkedIn](https://www.linkedin.com/in/rizky-ramdhani-302726364) · [kontaknyakiki@gmail.com](mailto:kontaknyakiki@gmail.com)
 
-**Short on time?** Start with the [Olist Batch Pipeline](Data%20Engineer/batch_pipeline_project), or try the [student dropout predictor](https://jaya-jaya-institut-dropout-data-science.streamlit.app/) in your browser.
+**Short on time?** Start with the [Indonesia Internet Speed Pipeline](https://github.com/kikiiramdhani123/indonesia-internet-speed-pipeline) and its [live dashboard](https://datastudio.google.com/reporting/a67bdbd6-e508-474e-879c-4d1ebc6e41cf), or try the [student dropout predictor](https://jaya-jaya-institut-dropout-data-science.streamlit.app/) in your browser.
 
 ## Data Engineering
+### [Indonesia Internet Speed Pipeline](https://github.com/kikiiramdhani123/indonesia-internet-speed-pipeline)
+
+Shows how fast the internet is in each of Indonesia's 514 regencies and cities, using open Speedtest data from Ookla. In a separate repository, with a [live dashboard](https://datastudio.google.com/reporting/a67bdbd6-e508-474e-879c-4d1ebc6e41cf) and [dbt docs](https://kikiiramdhani123.github.io/indonesia-internet-speed-pipeline/).
+
+- **Scale:** 301 million raw rows from 31 quarters (2019–2026) → 9.2 million rows for Indonesia → a star schema in BigQuery
+- **Quality:** 92 dbt tests, and GitHub Actions rebuilds one real quarter (10.1 million rows) on every push
+- **Stack:** Python, DuckDB, dbt, Airflow, BigQuery, Docker, Data Studio
 
 ### [Olist Batch Pipeline](Data%20Engineer/batch_pipeline_project)
 
