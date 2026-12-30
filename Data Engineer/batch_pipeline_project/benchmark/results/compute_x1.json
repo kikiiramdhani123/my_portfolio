@@ -11,7 +11,7 @@
     "java": "openjdk version \"25.0.4.1\" 2026-08-18 LTS"
   },
   "mode": "compute",
-  "data_dir": "C:\\Users\\90185997\\Documents\\Portofolio\\batch_pipeline_project\\data",
+  "data_dir": "data",
   "summary": {
     "pandas": {
       "engine": "pandas",
@@ -60,7 +60,7 @@
       {
         "engine": "pandas",
         "mode": "compute",
-        "data_dir": "C:\\Users\\90185997\\Documents\\Portofolio\\batch_pipeline_project\\data",
+        "data_dir": "data",
         "stages": {
           "Extract CSV": 3.66,
           "Transform + quality check clean": 9.65,
@@ -81,7 +81,7 @@
       {
         "engine": "pandas",
         "mode": "compute",
-        "data_dir": "C:\\Users\\90185997\\Documents\\Portofolio\\batch_pipeline_project\\data",
+        "data_dir": "data",
         "stages": {
           "Extract CSV": 4.07,
           "Transform + quality check clean": 10.81,
@@ -104,7 +104,7 @@
       {
         "engine": "spark",
         "mode": "compute",
-        "data_dir": "C:\\Users\\90185997\\Documents\\Portofolio\\batch_pipeline_project\\data",
+        "data_dir": "data",
         "stages": {
           "Start Spark session (JVM)": 17.22,
           "Extract CSV": 23.08,
@@ -126,7 +126,7 @@
       {
         "engine": "spark",
         "mode": "compute",
-        "data_dir": "C:\\Users\\90185997\\Documents\\Portofolio\\batch_pipeline_project\\data",
+        "data_dir": "data",
         "stages": {
           "Start Spark session (JVM)": 13.14,
           "Extract CSV": 11.5,

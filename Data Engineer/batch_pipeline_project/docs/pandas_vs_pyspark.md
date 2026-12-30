@@ -181,7 +181,7 @@ Rincian per tahap ×6: extract 23,6 vs 54,0 dtk (2,3×); transform 51,4 vs 167,4
 
 ### 7.2 Windows
 - `spark.jars.packages` memanggil `chmod` Hadoop yang butuh `winutils.exe` (biner pihak ketiga). Driver JDBC
-  dipasang langsung di classpath, diunduh dari Maven Central dan diverifikasi SHA-1.
+  dipasang langsung di classpath, diunduh dari Maven Central dan diverifikasi SHA-256.
 - Proses worker Python tidak bisa di-fork/dipakai ulang, sehingga setiap Python UDF/RDD memicu `python.exe` baru
   per partisi. Engine ini sengaja tidak memakai Python UDF sama sekali.
 - Saat shutdown, Spark mencetak `ERROR: The process ... could not be terminated`. Pesan ini kosmetik dan tidak

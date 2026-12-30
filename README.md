@@ -17,11 +17,12 @@ Shows how fast the internet is in each of Indonesia's 514 regencies and cities, 
 
 ### [Olist Batch Pipeline](Data%20Engineer/batch_pipeline_project)
 
-Turns raw files from a Brazilian online marketplace, plus exchange rates from an API, into tested reporting tables with one command.
+Turns raw files from a Brazilian online marketplace, plus exchange rates from an API, into tested reporting tables with one command. I wrote it twice, in pandas and in PySpark, to compare the two.
 
 - **Scale:** 1.55 million raw rows → 570 thousand clean rows → 4,976 reporting rows, in about 62 seconds
-- **Quality:** 171 data checks on every run and 72 automated tests
-- **Stack:** Python (pandas), PostgreSQL, SQL, REST API, pytest
+- **Quality:** 171 data checks on every run and 127 automated tests
+- **pandas vs PySpark:** both give the same results, apart from rounding of at most 0.01. On this data pandas was 3 times faster and used 7 times less memory ([benchmark](Data%20Engineer/batch_pipeline_project/docs/pandas_vs_pyspark.md))
+- **Stack:** Python (pandas, PySpark), PostgreSQL, SQL, REST API, pytest
 
 ## Data Science
 

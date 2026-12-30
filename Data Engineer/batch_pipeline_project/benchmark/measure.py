@@ -131,7 +131,7 @@ def main() -> None:
         row_counts = run_compute(args.engine, args.data_dir, timer)
     total = time.perf_counter() - started
     resources = sampler.stop()
-    print(json.dumps({"engine": args.engine, "mode": args.mode, "data_dir": str(args.data_dir),
+    print(json.dumps({"engine": args.engine, "mode": args.mode, "data_dir": args.data_dir.name,
                       "stages": {k: round(v, 2) for k, v in timer.durations.items()},
                       "total_s": round(total, 2), "rows": row_counts, **resources}))
 

@@ -72,7 +72,7 @@ def main() -> None:
             print(f"[{i + 1}/{args.repeat}] {engine:6} {result['total_s']:7.1f} s | "
                   f"puncak memori {result['peak_total_mb']:,} MB", flush=True)
 
-    report = {"environment": environment(), "mode": args.mode, "data_dir": str(args.data_dir),
+    report = {"environment": environment(), "mode": args.mode, "data_dir": args.data_dir.name,
               "summary": {engine: summarize(r) for engine, r in runs.items()}, "runs": runs}
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(report, indent=2), encoding="utf-8")

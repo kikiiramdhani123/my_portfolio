@@ -11,7 +11,7 @@
     "java": "openjdk version \"25.0.4.1\" 2026-08-18 LTS"
   },
   "mode": "e2e",
-  "data_dir": "C:\\Users\\90185997\\Documents\\Portofolio\\batch_pipeline_project\\data",
+  "data_dir": "data",
   "summary": {
     "pandas": {
       "engine": "pandas",
@@ -68,7 +68,7 @@
       {
         "engine": "pandas",
         "mode": "e2e",
-        "data_dir": "C:\\Users\\90185997\\Documents\\Portofolio\\batch_pipeline_project\\data",
+        "data_dir": "data",
         "stages": {
           "Cek koneksi database": 0.21,
           "Extract (CSV + API)": 5.17,
@@ -93,7 +93,7 @@
       {
         "engine": "pandas",
         "mode": "e2e",
-        "data_dir": "C:\\Users\\90185997\\Documents\\Portofolio\\batch_pipeline_project\\data",
+        "data_dir": "data",
         "stages": {
           "Cek koneksi database": 0.24,
           "Extract (CSV + API)": 3.43,
@@ -118,7 +118,7 @@
       {
         "engine": "pandas",
         "mode": "e2e",
-        "data_dir": "C:\\Users\\90185997\\Documents\\Portofolio\\batch_pipeline_project\\data",
+        "data_dir": "data",
         "stages": {
           "Cek koneksi database": 0.25,
           "Extract (CSV + API)": 4.08,
@@ -145,7 +145,7 @@
       {
         "engine": "spark",
         "mode": "e2e",
-        "data_dir": "C:\\Users\\90185997\\Documents\\Portofolio\\batch_pipeline_project\\data",
+        "data_dir": "data",
         "stages": {
           "Cek koneksi database": 0.27,
           "Start Spark session (JVM)": 14.84,
@@ -171,7 +171,7 @@
       {
         "engine": "spark",
         "mode": "e2e",
-        "data_dir": "C:\\Users\\90185997\\Documents\\Portofolio\\batch_pipeline_project\\data",
+        "data_dir": "data",
         "stages": {
           "Cek koneksi database": 0.25,
           "Start Spark session (JVM)": 14.77,
@@ -197,7 +197,7 @@
       {
         "engine": "spark",
         "mode": "e2e",
-        "data_dir": "C:\\Users\\90185997\\Documents\\Portofolio\\batch_pipeline_project\\data",
+        "data_dir": "data",
         "stages": {
           "Cek koneksi database": 0.27,
           "Start Spark session (JVM)": 14.22,

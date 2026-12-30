@@ -11,7 +11,7 @@
     "java": "openjdk version \"25.0.4.1\" 2026-08-18 LTS"
   },
   "mode": "compute",
-  "data_dir": "benchmark\\data_x3",
+  "data_dir": "data_x3",
   "summary": {
     "pandas": {
       "engine": "pandas",
@@ -60,7 +60,7 @@
       {
         "engine": "pandas",
         "mode": "compute",
-        "data_dir": "benchmark\\data_x3",
+        "data_dir": "data_x3",
         "stages": {
           "Extract CSV": 4.66,
           "Transform + quality check clean": 23.77,
@@ -83,7 +83,7 @@
       {
         "engine": "spark",
         "mode": "compute",
-        "data_dir": "benchmark\\data_x3",
+        "data_dir": "data_x3",
         "stages": {
           "Start Spark session (JVM)": 15.37,
           "Extract CSV": 33.05,
